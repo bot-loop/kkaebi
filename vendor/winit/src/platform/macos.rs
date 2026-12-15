@@ -629,6 +629,12 @@ pub fn titlebar_height(window: &Window) -> Option<f64> {
     window.window.maybe_wait_on_main(|w| w.titlebar_height())
 }
 
+/// Registers a callback for Dock/Finder reactivation of a running app with no visible windows.
+/// Call once before the event loop starts. The callback runs on the main thread. b-terminal(#1188)
+pub fn set_reopen_handler(handler: Box<dyn Fn() + Send + Sync>) {
+    crate::platform_impl::set_reopen_handler(handler)
+}
+
 /// Registers the function that receives the paths macOS asks the app to open (Dock drops, Finder "Open With",
 /// `open -a`). Paths that arrived before the call (a drop that launched the app) are passed first. The function runs
 /// on the main thread. b-terminal(#279)

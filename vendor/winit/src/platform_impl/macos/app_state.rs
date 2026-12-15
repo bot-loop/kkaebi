@@ -1,6 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::mem;
 use std::rc::Weak;
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use objc2::rc::Retained;
@@ -17,6 +18,13 @@ use super::{menu, WindowId, DEVICE_ID};
 use crate::event::{DeviceEvent, Event, StartCause, WindowEvent};
 use crate::event_loop::{ActiveEventLoop as RootActiveEventLoop, ControlFlow};
 use crate::window::WindowId as RootWindowId;
+
+static REOPEN_HANDLER: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+/// b-terminal(#1188): registers the callback before the event loop starts.
+pub fn set_reopen_handler(handler: Box<dyn Fn() + Send + Sync>) {
+    let _ = REOPEN_HANDLER.set(handler);
+}
 
 #[derive(Debug)]
 pub(super) struct AppState {
@@ -69,6 +77,18 @@ declare_class!(
         #[method(applicationWillTerminate:)]
         fn app_will_terminate(&self, notification: &NSNotification) {
             self.will_terminate(notification)
+        }
+
+        // b-terminal(#1188): let AppKit handle existing windows, including minimized windows.
+        #[method(applicationShouldHandleReopen:hasVisibleWindows:)]
+        fn app_should_handle_reopen(&self, _app: &NSApplication, has_visible_windows: bool) -> bool {
+            match REOPEN_HANDLER.get() {
+                Some(handler) if !has_visible_windows && self.is_running() && !self.exiting() => {
+                    handler();
+                    false
+                }
+                _ => true,
+            }
         }
 
         // b-terminal(#279): Finder/Dock drops and `open -a` paths. Handled when the app registered a handler or the

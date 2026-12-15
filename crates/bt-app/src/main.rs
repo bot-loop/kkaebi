@@ -259,6 +259,14 @@ fn main() -> anyhow::Result<()> {
         builder.with_activate_ignoring_other_apps(lifecycle::activate_on_launch(std::os::unix::process::parent_id()));
     }
     let event_loop = builder.build()?;
+    // 창이 없는 앱의 Dock·Finder 재열기 요청을 받는다(#1188).
+    #[cfg(target_os = "macos")]
+    {
+        let proxy = event_loop.create_proxy();
+        winit::platform::macos::set_reopen_handler(Box::new(move || {
+            let _ = proxy.send_event(app::UserEvent::Reopen);
+        }));
+    }
     // Dock·Finder가 열라고 한 경로를 받는다(#279). 명령줄 인자로 온 경로가 되돌아온 것은 거른다
     #[cfg(target_os = "macos")]
     {
