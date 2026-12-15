@@ -245,3 +245,8 @@ alacritty_terminal이 글자 묶음 폭(mode 2027)을 지원하는 판을 내면
 ## alacritty_terminal: 명령이 도는 중의 ED 2는 스크롤백에 올리지 않음(#1123)
 
 - 고친 곳: `vendor/alacritty_terminal/src/term/semantic.rs`의 `semantic_cursor_at_prompt_for_clear`. 커서의 글 종류가 출력(133;C 뒤, `D` 뒤)이면 프롬프트가 아니라고 본다. ED 2의 두 길(`clear_screen`의 `All`, 보호 칸 길 포함)이 이 함수를 거친다. `b-terminal(#1123)`으로 찾을 수 있습니다. 이유: Ghostty main #15479 `Terminal.eraseDisplay`는 `cursor.semantic_content != .output`일 때만 프롬프트 규칙(스크롤)을 씁니다. macOS `clear`(`CSI 3 J CSI H CSI 2 J`)가 방금 지운 스크롤백에 화면을 도로 쌓던 것을 막습니다. 되돌릴 조건: 원본이 이 검사를 없애면 지웁니다. 테스트는 `crates/bt-term/tests/ed2_running1123.rs`에 있습니다.
+
+## winit macOS: Dock·Finder에서 실행 중인 앱 다시 열기(#1188)
+
+- 고친 곳: macOS 앱 대리자의 `applicationShouldHandleReopen:hasVisibleWindows:`와 `platform::macos::set_reopen_handler`. AppKit에 보이는 창이나 최소화된 창이 없을 때만 요청을 넘긴다. 깨비는 창이 하나도 없는 상태에서 기존 새 창 동작을 부른다.
+- 되돌릴 조건: winit이 macOS 앱의 재열기 이벤트를 제공하면 그 이벤트를 쓴다.

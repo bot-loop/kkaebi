@@ -26,6 +26,8 @@ mod window_delegate;
 
 use std::fmt;
 
+pub use self::app_state::set_reopen_handler;
+
 pub(crate) use self::event::{physicalkey_to_scancode, scancode_to_physicalkey, KeyEventExtra};
 
 /// b-terminal(#709): see `platform::macos::command_layer_char`.
