@@ -245,7 +245,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 - **판.** 0.138.0입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
 - **macOS가 1순위입니다.** 실제 창에서 확인한 것은 macOS(Apple M2 Pro 한 기기)가 거의 전부입니다.
 - **Linux는 CPU 길입니다.** Linux GPU 길은 재지도 실제 창으로 보지도 않았습니다. CI는 Linux에서 전체를 빌드하고 시험하고, Xvfb 아래에서 앱을 띄워 `btctl`로 보내고 읽는 시험(`scripts/smoke-linux.sh`)을 돌립니다. 실제 리눅스 데스크톱(GNOME·KDE·Wayland)에서는 써 보지 않았습니다.
-- **Windows는 빌드와 시험까지입니다.** CI(windows-latest)에서 전체를 빌드하고 시험합니다. 제어 통로는 이 사용자만 붙는 이름 붙은 파이프입니다([ADR-119](decisions.md#adr-119-윈도우의-제어-통로는-이-사용자만-붙는-이름-붙은-파이프로-하고-파이프-이름-파일의-위치와-접근-권한을-유닉스-소켓과-같은-경계로-둔다)). 앱을 실제로 띄워 쓰는 것은 아직 확인 중입니다. 배포 묶음은 zip(서명 없음)이고 CI가 풀어서 `+version`을 돌려 봅니다.
+- **Windows는 CI 시험까지입니다.** CI(windows-latest)에서 전체를 빌드하고 시험합니다. 제어 통로는 이 사용자만 붙는 이름 붙은 파이프입니다([ADR-119](decisions.md#adr-119-윈도우의-제어-통로는-이-사용자만-붙는-이름-붙은-파이프로-하고-파이프-이름-파일의-위치와-접근-권한을-유닉스-소켓과-같은-경계로-둔다)). CI가 창을 띄워 `cmd.exe`·PowerShell과 주고받는 것까지 봅니다(`scripts/smoke-windows.ps1`). 사람이 실제 윈도우 데스크톱에서 써 본 것은 아닙니다. 배포는 zip과 Scoop 버킷이고(코드 서명 없음), CI가 zip을 풀어서, 그리고 Scoop·winget 목록 파일로 깔아서 `+version`을 돌려 봅니다.
 - **새 판 알림.** 하루에 한 번(그리고 켠 지 10초 뒤) GitHub 릴리스 응답 하나를 받아 새 판이 있으면 창 오른쪽 위에 알약을 띄웁니다. 누르면 알림 창이 열리고, Homebrew cask로 설치했으면 한 번에 `brew upgrade --cask kkaebi`를 돌린 뒤 다시 시작합니다. 설정 `auto-update`(`off`·`check`·`download`)로 끄거나 미리 받아 두게 하고, 키가 없으면 두 번째 실행에서 한 번 묻습니다. Sparkle은 쓰지 않아 Gatekeeper 검사는 그대로 거칩니다.
 - **macOS 앱은 서명·공증했습니다(0.137.0부터).** Homebrew cask(`brew install --cask kkaebi`)나 릴리스 DMG로 받아 바로 엽니다. Developer ID 서명, Apple 공증, 스테이플을 거쳐 Gatekeeper 검사(`spctl`)를 통과합니다([release-macos.md](release-macos.md)).
   - 다른 Mac에서 처음 받아 여는 것은 깨끗한 macOS CI 러너에서 Gatekeeper 검사로 확인합니다. 사람이 다른 Mac에서 눌러 본 것은 아닙니다.
