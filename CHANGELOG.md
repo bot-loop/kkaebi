@@ -5,6 +5,7 @@
 ## [아직 릴리스하지 않음]
 
 - macOS에서 깨비가 창 없이 실행 중일 때 Dock 아이콘을 누르거나 Finder에서 앱을 다시 열면 새 터미널 창이 하나 열립니다 (#1188)
+- 윈도우: Scoop 버킷(`scoop bucket add kkaebi https://github.com/dj258255/scoop-bucket`, `scoop install kkaebi/kkaebi`)을 열었고, winget 목록 파일을 1.10.0 형식으로 맞춰 microsoft/winget-pkgs에 냈습니다(심사 중). CI가 winget 목록 파일로 깔고 지우는 것을, 매주 설치 시험이 Scoop 버킷으로 깔아 실행하는 것을 봅니다 (#1186)
 
 ## [0.137.0] - 2026-12-11
 
