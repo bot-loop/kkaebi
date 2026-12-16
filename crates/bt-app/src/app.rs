@@ -121,6 +121,9 @@ pub enum UserEvent {
         bt_core::proto::Request,
         std::sync::mpsc::SyncSender<bt_core::proto::Response>,
     ),
+    /// 창이 없을 때 Dock·Finder가 앱을 다시 열라고 한다(#1188).
+    #[cfg(target_os = "macos")]
+    Reopen,
     /// Dock·Finder가 열라고 한 경로(#279). macOS에만 온다
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     OpenFile(std::path::PathBuf),
@@ -9342,7 +9345,7 @@ impl ApplicationHandler<UserEvent> for App {
         }
         if self.panes.is_empty() {
             let mut first = self.first.take().unwrap_or_default();
-            // initial-window = false: 창 없이 띄운다(#178). 글꼴 크기를 알려고 만든 창은 닫고, 새 창은 메뉴·btctl·전역 단축키로 연다
+            // initial-window = false: 창 없이 띄운다(#178). 글꼴 크기를 알려고 만든 창은 닫고, 새 창은 Dock·메뉴·btctl·전역 단축키로 연다
             if crate::lifecycle::start_without_window(self.config.initial_window, first.program.is_some()) {
                 self.w.gfx = None;
                 self.last_focused = None;
@@ -9456,6 +9459,13 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::UpdateTick => self.on_update_tick(),
             UserEvent::UpdateChecked { manual, result } => self.on_update_checked(manual, result),
             UserEvent::UpdateInstalled { version, result } => self.on_update_installed(version, result),
+            #[cfg(target_os = "macos")]
+            UserEvent::Reopen => {
+                // 기존 창이 있거나 앞서 받은 요청이 창을 열었으면 또 만들지 않는다.
+                if self.windowless() && !event_loop.exiting() {
+                    self.handle_action(Action::NewWindow, event_loop);
+                }
+            }
             UserEvent::OpenFile(path) => self.on_open_file(event_loop, path),
             UserEvent::OpenFolders(want_tab, paths) => self.on_open_folders(event_loop, want_tab, paths),
             UserEvent::NoteClicked(pane) => self.on_note_clicked(event_loop, pane),
