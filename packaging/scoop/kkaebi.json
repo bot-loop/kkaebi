@@ -1,6 +1,6 @@
 {
     "version": "__VERSION__",
-    "description": "A Ghostty-like terminal emulator written in Rust",
+    "description": "A terminal emulator written in Rust",
     "homepage": "https://github.com/dj258255/kkaebi",
     "license": "MIT",
     "architecture": {

@@ -20,14 +20,14 @@ Kkaebi가 탭에서 띄우는 셸(zsh·bash·fish·nushell·elvish·PowerShell)�
 
 끄려면 설정에 `shell-integration = none`.
 
-A와 B는 Ghostty 셸 통합처럼 PS1 안에 넣습니다(#338). 프롬프트를 다시 그릴 때마다 같이 찍히려면 그래야 합니다.
+A와 B는 PS1 안에 넣습니다(#338). 프롬프트를 다시 그릴 때마다 같이 찍히려면 그래야 합니다.
 
 - zsh
   - `precmd_functions` 맨 뒤의 `_bt_precmd_prompt`가 PS1 맨 앞에 `%{ESC]133;A;cl=lineBEL%}`, 맨 끝에 `%{ESC]133;BBEL%}`를 붙입니다(여러 줄 PS1의 줄바꿈 뒤와 PS2에는 `133;P;k=s`).
   - 명령 앞(`preexec`)에 표지를 더하기 전의 PS1·PS2로 되돌립니다.
   - 테마가 PS1을 다시 만들었으면 그 값을 존중하고, 명령 없이 프롬프트만 다시 오면 표지를 두 번 넣지 않습니다.
   - 끝이 홀로 `%`인 PS1은 `%%`로 바꿔 표지를 삼키지 않게 합니다.
-  - Ghostty처럼 `zle-line-init` 위젯에서 PS1에 `133;A` 표지가 없을 때 `133;P;k=i`와 `133;B`를 따로 찍습니다. 첫 프롬프트에서 사용자의 `.zshrc` 뒤에 걸고, 사용자의 `zle-line-init`은 이름을 옮겨 두고 끝에서 부릅니다.
+  - `zle-line-init` 위젯에서 PS1에 `133;A` 표지가 없을 때 `133;P;k=i`와 `133;B`를 따로 찍습니다. 첫 프롬프트에서 사용자의 `.zshrc` 뒤에 걸고, 사용자의 `zle-line-init`은 이름을 옮겨 두고 끝에서 부릅니다.
 - bash
   - `PROMPT_COMMAND` 끝의 함수가 PS1·PS2에 `133;P;k=i`(줄 편집기 다시 그리기가 줄을 바꾸지 않게 A가 아닌 P)와 끝의 `133;B`를 붙입니다.
   - DEBUG 덫이 명령 앞에서 되돌립니다.
@@ -41,7 +41,7 @@ PowerShell: `prompt` 함수를 감싸 `133;D`(명령이 돈 뒤만)·`133;A;cl=l
 - `ssh`·`sudo` 감싸기는 옮기지 않았습니다.
 - PowerShell은 여러 줄 프롬프트의 이어진 줄(`133;P;k=s`)을 표시하지 않고, PSReadLine이 없는 호스트에서는 `133;C`·`133;D`가 나오지 않으며, 스크립트 뒤에 `prompt`를 다시 정의하는 모듈은 표지를 잃습니다. ConstrainedLanguage 모드에서는 스크립트가 읽히지 않습니다. 윈도우 실행은 CI(`scripts/smoke-windows.ps1`와 bt-term의 `conpty_integration1151` 시험, pwsh 7.x·PSReadLine 2.x)에서만 확인했고, PSReadLine 1.x(오래된 Windows PowerShell 5.1)에서는 확인하지 못했습니다.
 - fish는 `cursor`·`path`, nushell은 `cursor`·`path`만 합니다. nushell은 명령 경계·폴더를 직접 보냅니다. `title`은 두 셸이 직접 정합니다.
-- elvish는 `133;B`를 보낼 수 없습니다(Ghostty도 같음).
+- elvish는 `133;B`를 보낼 수 없습니다.
 - fish·nushell·elvish 스크립트는 Ghostty 1.4.0 스크립트를 우리 이름·기능 목록에 맞춘 것입니다. 개발 기계에 그 셸이 없어 실제로 돌려 보지 못했습니다.
 
 기능별 켜고 끄기(`shell-integration-features`, #194): 켜진 이름을 쉼표로 이은 환경 변수 `BT_SHELL_FEATURES`로 스크립트에 옵니다. 값은 이름 비교에만 쓰고 eval하지 않습니다.

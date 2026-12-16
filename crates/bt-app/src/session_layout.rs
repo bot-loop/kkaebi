@@ -1,5 +1,5 @@
 //! kitty 세션 파일의 `layout`을 우리 칸 나누기(이진 분할 트리)로 바꾼다(#934). 창과 상관없는 순수 함수라 여기서 테스트한다.
-//! 대응표는 `docs/configuration.md`의 "kitty 세션 파일" 절에 있다
+//! 대응표는 `docs/configuration.md`의 "세션 파일" 절에 있다
 
 /// 칸 번호(잎, 세션 파일에 나온 차례)로 만든 분할 트리
 #[derive(Debug, Clone, PartialEq)]

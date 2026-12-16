@@ -9,7 +9,7 @@ PackageName: Kkaebi
 PackageUrl: https://github.com/dj258255/kkaebi
 License: MIT
 LicenseUrl: https://github.com/dj258255/kkaebi/blob/main/LICENSE
-ShortDescription: A Ghostty-like terminal emulator written in Rust
+ShortDescription: A terminal emulator written in Rust
 Tags:
 - terminal
 - terminal-emulator
