@@ -2978,6 +2978,20 @@ Ghostty main의 12월 병합분(2026-11-30 20:00 UTC ~ 12-09 05:01 UTC, 51건)�
 | 0.137 | [#1180](https://github.com/dj258255/kkaebi/issues/1180) | 공식 Homebrew cask 조건 | [#1181](https://github.com/dj258255/kkaebi/pull/1181) | 12-11 13:06 |
 | 0.137 | [#1182](https://github.com/dj258255/kkaebi/issues/1182) | 리눅스·윈도우 패키지 | [#1183](https://github.com/dj258255/kkaebi/pull/1183) | 12-11 13:25 |
 
+## 0.138.0 (2026-12-16)
+
+0.137.0 뒤에 들어온 고침 하나와 윈도우 설치 길을 담은 판입니다.
+
+- 판의 내용
+  - Dock에서 다시 열기(#1188): 깨비가 창 없이 실행 중일 때 Dock 아이콘을 누르거나 Finder에서 다시 열면 새 창이 하나 열립니다.
+  - Scoop 버킷과 winget(#1186): `dj258255/scoop-bucket`을 열어 `scoop install kkaebi/kkaebi`로 깔립니다. winget 목록 파일은 microsoft/winget-pkgs에 냈고(자동 검증 통과, CLA 동의함) 모더레이터 승인을 기다립니다. 목록 파일은 CI 러너의 winget(v1.11.510)이 아는 1.10.0 형식입니다.
+- 확인하지 못한 것: winget 목록에 실제로 오른 뒤의 `winget install dj258255.Kkaebi`(승인 전), 실제 윈도우 데스크톱.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.138 | [#1188](https://github.com/dj258255/kkaebi/issues/1188) | 창 없는 앱을 Dock에서 다시 열기 | [#1189](https://github.com/dj258255/kkaebi/pull/1189) | 12-15 05:22 |
+| 0.138 | [#1186](https://github.com/dj258255/kkaebi/issues/1186) | Scoop 버킷, winget 목록 파일 | [#1187](https://github.com/dj258255/kkaebi/pull/1187) | 12-16 00:57 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
