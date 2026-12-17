@@ -44,6 +44,10 @@ exit 2
 FAKE
 chmod 755 "$W/bin/kkaebi"
 
+# 걸 줄 확인(#1204)이 이 컴퓨터에 깔린 도구에 기대지 않게, 잘 도는 가짜 starship·fzf를 PATH 앞에 둔다
+mkdir -p "$W/goodbin"
+for b in starship fzf; do printf '#!/bin/sh\necho "# %s $*"\n' "$b" > "$W/goodbin/$b"; chmod 755 "$W/goodbin/$b"; done
+
 # shellcheck disable=SC2016  # 글자 그대로 넣는 줄이므로 평가하지 않는다
 STARSHIP_LINE='eval "$(starship init zsh)"'
 FZF_LINE='source <(fzf --zsh)'
@@ -67,7 +71,7 @@ reset_env() {
 run_setup() {
   in=$1; shift
   [ "$in" = - ] && in=/dev/null
-  env HOME="$HOME_DIR" ZDOTDIR="$HOME_DIR" KKAEBI_BIN="$W/bin/kkaebi" \
+  env HOME="$HOME_DIR" ZDOTDIR="$HOME_DIR" KKAEBI_BIN="$W/bin/kkaebi" PATH="${TOOLBIN:-$W/goodbin}:$PATH" \
     "$SUT_SH" "$SETUP" "$@" < "$in" > "$W/out" 2>&1
   RC_CODE=$?
 }
@@ -219,7 +223,7 @@ chmod 755 "$W/oldbin/fzf" "$W/oldbin/starship"
 write_tsv "$RC" \
   "$(tool starship 1 - "$STARSHIP_LINE")" \
   "$(tool fzf 1 - "$FZF_LINE")"
-PATH="$W/oldbin:$PATH" run_setup - --yes
+TOOLBIN="$W/oldbin" run_setup - --yes
 check "오류 나는 줄은 더하지 않음(fzf)" lacks "$RC" "$FZF_LINE"
 check "돌아가는 줄은 더함(starship)" [ "$(count "$RC" "$STARSHIP_LINE")" = 1 ]
 check "더하지 않은 까닭을 알림" has "$W/out" "unknown option: --zsh"
@@ -229,15 +233,15 @@ check "줄을 더하지 않은 것은 실패가 아님" [ "$RC_CODE" = 0 ]
 # shellcheck disable=SC2016  # 글자 그대로 넣는 줄
 FZF_BASH='eval "$(fzf --bash)"'
 write_tsv "$RC" "$(tool fzf 1 - "$FZF_BASH")"
-PATH="$W/oldbin:$PATH" run_setup - --yes
+TOOLBIN="$W/oldbin" run_setup - --yes
 check "eval 꼴도 확인(fzf --bash)" lacks "$RC" "$FZF_BASH"
 write_tsv "$RC" "$(tool fzf 1 - 'fzf --fish | source')"
-PATH="$W/oldbin:$PATH" run_setup - --yes
+TOOLBIN="$W/oldbin" run_setup - --yes
 check "파이프 꼴도 확인(fzf --fish)" lacks "$RC" 'fzf --fish | source'
 # dry-run은 도구를 돌리지 않는다
 rm -f "$RC"
 write_tsv "$RC" "$(tool fzf 1 - "$FZF_LINE")"
-PATH="$W/oldbin:$PATH" run_setup - --dry-run
+TOOLBIN="$W/oldbin" run_setup - --dry-run
 check "dry-run은 확인하지 않고 더할 줄을 보임" has "$W/out" "더할 줄: $FZF_LINE"
 
 printf '통과 %s, 실패 %s (%s)\n' "$PASSES" "$FAILS" "$SUT_SH"
