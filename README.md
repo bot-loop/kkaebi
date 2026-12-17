@@ -2,9 +2,9 @@
 
 <img src="docs/images/icon.png" width="96" alt="깨비 아이콘: 어두운 터미널 화면 왼쪽 위에 푸른 도깨비불 불꽃, 눈은 터미널 글자 > 와 -">
 
-> Rust로 만든 터미널. Ghostty 설정을 그대로 읽고, 한글 입력이 깨지지 않고, kitty의 쓸 만한 기능까지 들어 있습니다. macOS가 중심이고 리눅스·윈도우 묶음도 있습니다.
+> Rust로 만든 터미널. 한글 입력이 깨지지 않고, AI 코딩 CLI가 설정 없이 돌고, 스크립트로 조종할 수 있습니다. macOS가 중심이고 리눅스·윈도우 묶음도 있습니다.
 >
-> 이름은 도깨비의 준말입니다. Ghostty(유령)를 본보기로 삼은 한국 터미널이라는 뜻입니다. 0.126.0까지는 b-terminal이라는 이름이었고, 그때의 설정(`~/.config/b-terminal/config`)도 그대로 읽습니다.
+> 이름은 도깨비의 준말입니다. 0.126.0까지는 b-terminal이라는 이름이었고, 그때의 설정(`~/.config/b-terminal/config`)도 그대로 읽습니다.
 
 <img src="docs/images/window-demo.png" width="760" alt="Kkaebi 창. 위쪽 탭 줄에 탭 셋이 있고 가운데 cargo build 탭 아래에 일하는 중을 알리는 파란 막대가 있다. 왼쪽 칸에는 한글 문장, 16색·256색·24비트 색, 굵게·기울임·밑줄·물결 밑줄·겹밑줄·반전·취소선 글자, 둥근 상자 선과 막대, 색 이모지와 링크가 있고, 오른쪽으로 나눈 칸에는 cargo test 출력이 있다">
 
@@ -13,10 +13,10 @@
 
 ## 장점
 
-**Ghostty 설정·키를 그대로**
-- 설정 문법, 키 묶음 문법(`ctrl+a>n`, `global:`, `chain=`), 기본 키(⌘T·⌘D·⌘F·⌘⇧P)가 Ghostty와 같습니다.
-- `import-ghostty = true` 한 줄로 Ghostty 설정을 읽습니다.
-- Ghostty를 깔지 않아도 됩니다. 테마 1243개, JetBrains Mono, Nerd Font 기호가 앱에 들어 있습니다.
+**설정**
+- `키 = 값`을 한 줄씩 쓰는 설정 파일과 macOS 설정 창(Cmd+,).
+- 키 묶음: 키 순서(`ctrl+a>n`), 전역 단축키(`global:`), 한 키에 여러 동작(`chain=`). 기본 키는 새 탭 ⌘T, 분할 ⌘D, 찾기 ⌘F, 명령 팔레트 ⌘⇧P.
+- 테마 1243개, JetBrains Mono, Nerd Font 기호가 앱에 들어 있습니다.
 
 **한글**
 - macOS 한글 입력기에서 조합 중 스페이스·Enter가 사라지던 문제를 고친 winit을 씁니다.
@@ -24,16 +24,16 @@
 - 한글·CJK·이모지는 VT 엔진이 센 폭(두 칸) 그대로 그려 옆 글자를 덮지 않습니다.
 
 **AI 코딩 CLI가 잘 돕니다**
-- Shift+Enter 줄바꿈(kitty 키보드), 깜빡임 없는 다시 그리기(모드 2026), 괄호 붙여넣기.
+- Shift+Enter 줄바꿈(kitty 키보드 프로토콜), 깜빡임 없는 다시 그리기(모드 2026), 괄호 붙여넣기.
 - 데스크톱 알림(OSC 9·99·777), 진행 표시(OSC 9;4).
 - 프로그램 상태(OSC 7501): Claude Code·Codex가 "일하는 중·기다림·끝남"을 보내면 탭에 표시하고, 보고 있지 않은 탭이면 알립니다.
 
 **스크립트로 조종**
 - `btctl`: 탭 열기, 글 넣기, 화면 읽기, 명령 돌리고 종료 코드 받기(`btctl run`), 이벤트 받기(`btctl watch`).
-- Ghostty 1.4와 같은 AppleScript 사전. Ghostty용 스크립트를 앱 이름만 바꿔 씁니다.
+- AppleScript 사전: 창·탭·분할을 만들고 글·키를 보냅니다.
 
-**kitty·iTerm2에서 가져온 것**
-- kitty 그래픽(유니코드 자리표시 포함)과 키보드 프로토콜, 세션 파일, 화면 가장자리 패널, 마커, 커서 흔적, 세로 탭 줄, 유니코드 글자 넣기.
+**그 밖의 기능**
+- kitty 그래픽 프로토콜(유니코드 자리표시 포함), 세션 파일, 화면 가장자리 패널, 마커, 커서 흔적, 세로 탭 줄, 유니코드 글자 넣기.
 - vi 복사 모드: 키보드만으로 스크롤백을 돌며 고르고 복사(`ctrl+shift+x`).
 - 탭 묶음: 이름·색이 붙은 묶음으로 탭을 모으고 접기.
 - 트리거: 출력 줄이 정규식에 맞으면 칠하기·알림·벨. 글 보내기·명령 실행은 일부러 없습니다.
@@ -46,24 +46,6 @@
 
 **빠름**
 - macOS는 GPU(wgpu)로 그립니다. 한 줄이 바뀔 때 프레임 시간 중앙값 0.44~0.55ms(M2 Pro 한 기기에서 잼, [실험 E9](docs/experiments/2026-11-11-e9-frame-pacing.md)).
-
-## 다른 터미널과 비교
-
-Ghostty 1.4.0 기준. Ghostty·kitty 칸은 각 프로젝트의 문서와 소스로 확인했습니다(실행해 견주지는 않음).
-
-| | Kkaebi | Ghostty | kitty |
-|---|---|---|---|
-| Ghostty 설정 문법 | ○ | ○ | ✗ |
-| kitty 그래픽·키보드 | ○ | ○ | ○ |
-| kitty 세션 파일·패널·마커 | ○ | ✗ | ○ |
-| vi 복사 모드 | ○ | ✗ | ✗ |
-| 탭 묶음 | ○ | ✗ | ✗ |
-| 출력 트리거 | ○ | ✗ | ✗ |
-| AppleScript | ○ | ○ | ✗ |
-| 명령줄 원격 조종 | `btctl` | ✗ | `kitten @` |
-| VT 엔진 | alacritty_terminal(고친 사본) | 자체 | 자체 |
-| 새 판 알림·업데이트 | 알림, Homebrew로 미리 받기 | ○ | ✗ |
-| Sixel | ✗ | ✗ | ✗ |
 
 ## 설치
 
@@ -83,8 +65,8 @@ brew trust --tap dj258255/tap   # Homebrew 7부터 바깥 tap은 신뢰 등록�
 brew install --cask kkaebi      # brew install kkaebi 도 같습니다
 ```
 
-- `/Applications/Kkaebi.app`에 들어가고 `kkaebi`·`btctl` 명령도 연결됩니다. Launchpad·Spotlight·Alfred에서 찾을 수 있습니다. Ghostty·kitty·WezTerm처럼 cask 하나만 둡니다.
-- 다른 터미널과 다른 점은 처음 두 줄(tap 추가·신뢰 등록)뿐입니다. 공식 Homebrew 목록은 저장소 인지도 기준을 넘어야 들어갈 수 있어 아직 우리 tap에 있습니다([docs/release-macos.md](docs/release-macos.md)).
+- `/Applications/Kkaebi.app`에 들어가고 `kkaebi`·`btctl` 명령도 연결됩니다. Launchpad·Spotlight·Alfred에서 찾을 수 있습니다.
+- 처음 두 줄(tap 추가·신뢰 등록)이 필요합니다. 공식 Homebrew 목록은 저장소 인지도 기준을 넘어야 들어갈 수 있어 아직 우리 tap에 있습니다([docs/release-macos.md](docs/release-macos.md)).
 - 올리기: `brew upgrade --cask kkaebi`(설정 `auto-update = download`면 새 판을 미리 받아 둡니다).
 - 0.136.0까지 있던 소스 빌드 formula(`kkaebi`)는 없앴습니다. 깔아 두었다면 `brew uninstall --formula kkaebi` 뒤 위 명령으로 깝니다.
 
@@ -171,7 +153,7 @@ scoop install kkaebi/kkaebi
 
 macOS에서는 Cmd+,로 설정 창이 열려 눈으로 보며 바꿀 수 있습니다. 설정 파일은 메뉴 "설정 파일 열기…"로 엽니다.
 
-`~/.config/kkaebi/config`에 Ghostty와 같은 문법으로 씁니다.
+`~/.config/kkaebi/config`에 `키 = 값`을 한 줄씩 씁니다.
 
 ```
 theme = Dracula
@@ -187,10 +169,11 @@ background-opacity = 0.9   # 창 뒤가 살짝 비침(설정 창 "모양" 맨 �
 - 키 목록과 기본값: [docs/configuration.md](docs/configuration.md)
 - 테마 목록: `kkaebi --list-themes`
 - 지금 적용된 값: `kkaebi --show-config`
+- Ghostty 설정 파일이 있으면 `import-ghostty = true` 한 줄로 읽어 옵니다.
 
 ### 프롬프트 꾸미기
 
-- 프롬프트는 셸이 그립니다. Kkaebi에는 프롬프트 테마를 넣지 않았습니다(Ghostty·kitty도 같음).
+- 프롬프트는 셸이 그립니다. Kkaebi에는 프롬프트 테마를 넣지 않았습니다.
 - Nerd Font 기호가 앱에 들어 있어 아이콘용 글꼴을 따로 깔지 않아도 됩니다.
 - zsh + [Powerlevel10k](https://github.com/romkatv/powerlevel10k):
 
@@ -245,7 +228,7 @@ btctl watch                              # 상태 바뀜·명령 끝·알림을 
 
 ## AppleScript
 
-Ghostty 1.4와 같은 사전입니다. 창·탭·터미널 객체를 읽고, 창·탭·분할을 만들고, 글·키·마우스를 보내고, 키 묶음 동작을 부릅니다.
+창·탭·터미널 객체를 읽고, 창·탭·분할을 만들고, 글·키·마우스를 보내고, 키 묶음 동작을 부릅니다.
 
 ```applescript
 tell application "Kkaebi"
@@ -265,7 +248,7 @@ end tell
 
 - Claude Code·Codex·Gemini CLI는 설정 없이 돕니다.
 - 탭 상태(OSC 7501)는 Claude Code 2.1.295 이상과 Codex가 설정 없이 보냅니다(tmux 안에서는 안 보냄).
-- 두 CLI 모두 자기 알림은 아는 터미널(iTerm2·kitty·Ghostty 등)에서만 보냅니다. Kkaebi에서 받으려면 직접 켭니다.
+- 두 CLI 모두 자기 알림은 이름을 아는 터미널에서만 보냅니다. Kkaebi에서 받으려면 직접 켭니다.
 
 ```bash
 # Claude Code: ~/.claude/settings.json 에 { "preferredNotifChannel": "ghostty" }
@@ -295,7 +278,7 @@ notification_method = "osc9"
 
 ## 문서
 
-- [docs/overview.md](docs/overview.md): 한눈에(무엇인가, Ghostty와 같은 점·다른 점, 구조, 보안, 한계)
+- [docs/overview.md](docs/overview.md): 한눈에(무엇인가, 구조, 보안, 한계)
 - [docs/configuration.md](docs/configuration.md): 설정 키와 기본값, 키 묶음
 - [docs/troubleshooting.md](docs/troubleshooting.md): 겪은 증상과 해결
 - [SECURITY.md](SECURITY.md): 보안 경계와 취약점 제보

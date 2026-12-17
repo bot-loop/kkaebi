@@ -5215,7 +5215,7 @@ const KNOWN_IGNORED: &[&str] = &[
     "window-titlebar-foreground",
     "gtk-titlebar",
     "gtk-single-instance",
-    // 받기만 하는 키(#196). 이유는 docs/configuration.md "받기만 하고 쓰지 않는 Ghostty 키"
+    // 받기만 하는 키(#196). 이유는 docs/configuration.md "받기만 하고 쓰지 않는 키"
     // 이름 그림이 없어 custom만 그린다. custom-style의 그림 설정도 쓸 곳이 없다
     "macos-icon-frame",
     "macos-icon-ghost-color",
