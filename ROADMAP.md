@@ -2992,6 +2992,23 @@ Ghostty main의 12월 병합분(2026-11-30 20:00 UTC ~ 12-09 05:01 UTC, 51건)�
 | 0.138 | [#1188](https://github.com/dj258255/kkaebi/issues/1188) | 창 없는 앱을 Dock에서 다시 열기 | [#1189](https://github.com/dj258255/kkaebi/pull/1189) | 12-15 05:22 |
 | 0.138 | [#1186](https://github.com/dj258255/kkaebi/issues/1186) | Scoop 버킷, winget 목록 파일 | [#1187](https://github.com/dj258255/kkaebi/pull/1187) | 12-16 00:57 |
 
+
+## 0.139.0 (2026-12-17)
+
+추천 도구와 문서 정리를 담은 판입니다.
+
+- 판의 내용
+  - 추천 도구(#1196): 설정 창에 "추천 도구" 화면이 생겨 starship·fzf·lazygit·btop·yazi의 설치 여부, 설치 명령, 셸에 걸 줄을 보입니다. "설치 명령 넣기"는 새 탭에 명령을 글로만 넣습니다. `kkaebi +tools`는 같은 목록을 명령줄에서 보이고, `kkaebi-setup`은 하나씩 묻고 깔고 셸 설정 파일에 걸 줄을 더합니다(사본 남김). `kkaebi`와 설정 창은 설치 명령을 실행하지 않습니다(ADR-124).
+  - 문서 정리(#1194): README·overview·설정·보안 문서에서 다른 터미널에 견주는 말을 걷어냈습니다. 규격 이름과 설정 키·값은 그대로입니다.
+  - overview의 윈도우 상태 줄을 지금 동작대로 고쳤습니다(#1192).
+- 확인하지 못한 것: 실제 설정 창에서 단추를 눌러 새 탭에 글이 들어가는 것, 리눅스·윈도우 설치 명령의 실제 설치(패키지 이름만 공식 페이지로 확인), 실제 터미널에서 `kkaebi-setup`의 물음에 답하는 길.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.139 | [#1192](https://github.com/dj258255/kkaebi/issues/1192) | overview의 윈도우 상태 줄 | [#1193](https://github.com/dj258255/kkaebi/pull/1193) | 12-16 16:02 |
+| 0.139 | [#1194](https://github.com/dj258255/kkaebi/issues/1194) | 다른 터미널에 견주는 말 걷어내기 | [#1195](https://github.com/dj258255/kkaebi/pull/1195) | 12-17 00:18 |
+| 0.139 | [#1196](https://github.com/dj258255/kkaebi/issues/1196) | 추천 도구 | [#1197](https://github.com/dj258255/kkaebi/pull/1197) | 12-17 01:06 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
