@@ -150,13 +150,19 @@ jobs:
         run: |
           export HOME="$PWD/home"; mkdir -p "$HOME"
           SHELL=/bin/bash kk/bin/kkaebi +tools --tsv | tee tools.tsv
-          SHELL=/bin/bash KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          # dnf·pacman은 깔기 전에 [y/N]을 따로 묻는다(사람은 탭에서 답한다). 여기서는 yes로 답하고,
+          # yes가 받는 SIGPIPE(141)가 종료 코드를 가리지 않게 pipefail을 끈다
+          set +o pipefail
+          yes | SHELL=/bin/bash KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
           echo "--- 더한 줄(bash)"; cat "$HOME/.bashrc" || true
       - name: zsh 줄 더하기
         shell: bash
         run: |
           export HOME="$PWD/home"
-          SHELL=/bin/zsh KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          # dnf·pacman은 깔기 전에 [y/N]을 따로 묻는다(사람은 탭에서 답한다). 여기서는 yes로 답하고,
+          # yes가 받는 SIGPIPE(141)가 종료 코드를 가리지 않게 pipefail을 끈다
+          set +o pipefail
+          yes | SHELL=/bin/zsh KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
           echo "--- 더한 줄(zsh)"; cat "$HOME/.zshrc" || true
       - name: 결과
         shell: bash
