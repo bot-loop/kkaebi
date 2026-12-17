@@ -2469,3 +2469,11 @@
 - 고침: PATH 다음에 잘 알려진 설치 폴더(macOS `/opt/homebrew/bin`·`/usr/local/bin`·`~/.cargo/bin`·`~/.local/bin` 등)도 본다(`tools::well_known_dirs`). 폴더가 있는지만 보고 아무것도 실행하지 않는다
 - 배운 것: 앱 안에서 다른 프로그램을 찾는 기능은 터미널에서 띄운 판이 아니라 Dock으로 띄운 판의 환경으로 시험한다. `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin`로 같은 환경을 만들 수 있다
 
+## 181. kkaebi-setup이 더한 fzf 줄이 셸을 열 때마다 `unknown option: --zsh`를 낸다
+
+- 언제: 2026-12-18, #1204. 설치 명령을 실제로 깔아 보는 시험(#1201)의 ubuntu:24.04 컨테이너에서 찾음
+- 증상: `kkaebi-setup --yes`가 apt로 fzf를 깔고 `source <(fzf --zsh)`·`eval "$(fzf --bash)"`를 더한 뒤, 대화형 셸을 열 때마다 `unknown option: --zsh`(bash는 `--bash`)가 난다
+- 까닭: Ubuntu 24.04의 fzf는 0.44.1이고, `--bash`·`--zsh`·`--fish`는 fzf 0.48.0부터 있다. 같은 시험에서 debian:13·fedora·archlinux의 fzf는 오류가 없었다
+- 고침: 줄을 더하기 전에 줄 안의 도구 명령만 꺼내 한 번 돌려 보고, 오류면 더하지 않고 "이 줄의 명령이 오류를 냅니다"와 그 오류를 보인다. 요약에 "설정 파일에 더하지 않음"으로 남긴다. 줄 전체는 평가하지 않는다
+- 배운 것: 패키지 이름이 맞아도 배포판마다 판이 달라 셸에 걸 줄이 돌지 않을 수 있다. 이름만 공식 페이지로 확인하지 말고 컨테이너에서 실제로 깔아 본다
+
