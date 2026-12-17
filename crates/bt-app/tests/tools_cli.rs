@@ -62,7 +62,13 @@ fn json_reports_installed_and_rc_done() {
 fn tsv_has_header_rc_and_five_tools() {
     let home = tmp("tsv-h");
     let bin = tmp("tsv-b");
-    exe(&bin, "brew");
+    // 윈도우는 brew를 보지 않는다(scoop, winget 순). 운영체제마다 첫 관리자를 놓는다
+    let (manager, starship, yazi) = if cfg!(windows) {
+        ("scoop", "scoop install starship", "scoop install yazi")
+    } else {
+        ("brew", "brew install starship", "brew install yazi")
+    };
+    exe(&bin, manager);
     let o = run(&home, &bin, &["+tools", "--tsv"]);
     assert_eq!(o.status.code(), Some(0));
     let text = String::from_utf8(o.stdout).unwrap();
@@ -70,8 +76,10 @@ fn tsv_has_header_rc_and_five_tools() {
     assert_eq!(lines[0], "#kkaebi-tools 1");
     assert_eq!(lines[1], format!("rc\t{}", home.join(".zshrc").display()));
     assert_eq!(lines.len(), 7);
-    assert!(lines.contains(&"tool\tstarship\t0\tbrew install starship\teval \"$(starship init zsh)\""));
-    assert!(lines.contains(&"tool\tyazi\t0\tbrew install yazi\t-"));
+    let want_starship = format!("tool\tstarship\t0\t{starship}\teval \"$(starship init zsh)\"");
+    let want_yazi = format!("tool\tyazi\t0\t{yazi}\t-");
+    assert!(lines.contains(&want_starship.as_str()), "{text}");
+    assert!(lines.contains(&want_yazi.as_str()), "{text}");
 }
 
 #[test]
