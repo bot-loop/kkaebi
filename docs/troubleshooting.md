@@ -2460,3 +2460,12 @@
 - 고침: 창이 없는 실행 중인 앱에 재열기 요청이 오면 기존 새 창 동작을 실행한다. 열린 창이나 최소화된 창이 있으면 새 창을 만들지 않는다
 - 검증은 macOS에서 `python3 scripts/smoke-macos-reopen.py`로 돌린다. 시험 앱이 받는 재열기 요청은 `open -a`로 보낸다
 - 이전 버전에서는 깨비를 활성화한 뒤 ⌘N으로 새 창을 열 수 있다. 마지막 창을 닫을 때 앱도 끝내려면 `quit-after-last-window-closed = true`로 설정한다
+
+## 180. Dock으로 띄운 깨비의 설정 창 "추천 도구"가 깐 도구를 못 찾는다
+
+- 언제: 2026-12-18, #1200. 0.139.0 릴리스 뒤 QA에서 찾음
+- 증상: 설정 창 "추천 도구"에서 Homebrew로 깐 starship·fzf 등이 모두 "설치되지 않음 · 이 환경의 설치 명령 없음"으로 보인다. 터미널에서 `kkaebi +tools`를 돌리면 "설치됨"이다
+- 까닭: Dock·Finder·Spotlight로 띄운 앱은 부모가 launchd라 PATH가 `/usr/bin:/bin:/usr/sbin:/sbin`뿐이다(돌고 있는 앱을 `ps eww`로 읽음). 설정 창은 이 환경을 물려받아 `kkaebi +tools --json`을 부르므로 `/opt/homebrew/bin`을 보지 않았다. 탭 안의 셸은 로그인 셸이라 `.zprofile`이 PATH를 채워 문제가 없었다
+- 고침: PATH 다음에 잘 알려진 설치 폴더(macOS `/opt/homebrew/bin`·`/usr/local/bin`·`~/.cargo/bin`·`~/.local/bin` 등)도 본다(`tools::well_known_dirs`). 폴더가 있는지만 보고 아무것도 실행하지 않는다
+- 배운 것: 앱 안에서 다른 프로그램을 찾는 기능은 터미널에서 띄운 판이 아니라 Dock으로 띄운 판의 환경으로 시험한다. `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin`로 같은 환경을 만들 수 있다
+
