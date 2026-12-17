@@ -73,8 +73,8 @@ jobs:
           setup="$(brew --prefix)/bin/kkaebi-setup"
           test -L "$setup"
           HOME="$home" SHELL=/bin/zsh kkaebi +tools --tsv | tee tools.tsv
-          # 물음에는 y로 답한다(사람이 탭에서 답하는 것과 같은 길)
-          yes | HOME="$home" SHELL=/bin/zsh "$setup" --yes
+          # --yes: 묻지 않고 진행(물음과 답하는 길은 scripts/test-kkaebi-setup.sh와 pty로 따로 봄)
+          HOME="$home" SHELL=/bin/zsh "$setup" --yes
           bad=0
           while IFS="$(printf '\t')" read -r kind id inst cmd _; do
             [ "$kind" = tool ] || continue
@@ -82,10 +82,9 @@ jobs:
             if command -v "$id" >/dev/null; then echo "있음: $id -> $(command -v "$id")"; else echo "없음: $id"; bad=1; fi
           done < tools.tsv
           echo "--- 더한 줄"; cat "$home/.zshrc"
-          # 사람이 새 탭을 열 때처럼 대화형 zsh로 읽는다(터미널이 없어 나오는 작업 제어 경고는 거른다)
-          HOME="$home" zsh -ic true 2> zsh.raw; rc=$?
-          grep -vE 'job control|terminal process group|Inappropriate ioctl' zsh.raw > zsh.err || true
-          cat zsh.raw
+          # 사람이 새 탭을 열 때처럼 터미널(pty)에서 대화형 zsh로 읽는다. 터미널 없이 돌리면 zle 경고가 따로 난다
+          HOME="$home" script -q /dev/null sh -c 'zsh -ic true 2> zsh.err' > /dev/null; rc=$?
+          cat zsh.err
           [ "$rc" = 0 ] && [ ! -s zsh.err ] || bad=1
           exit $bad
 
@@ -127,11 +126,11 @@ jobs:
         run: |
           # 데스크톱에는 이미 있는 것들이다. 컨테이너는 root라 sudo가 비밀번호 없이 돈다
           if command -v apt-get >/dev/null; then
-            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y sudo curl ca-certificates zsh
+            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y sudo curl ca-certificates zsh bsdutils
           elif command -v dnf >/dev/null; then
-            dnf install -y sudo curl zsh tar gzip
+            dnf install -y sudo curl zsh tar gzip /usr/bin/script
           elif command -v pacman >/dev/null; then
-            pacman -Sy --noconfirm sudo curl zsh tar gzip
+            pacman -Sy --noconfirm sudo curl zsh tar gzip util-linux
           fi
       - name: 릴리스 묶음 받기
         run: |
@@ -142,18 +141,22 @@ jobs:
           tar xzf "kkaebi-$v-linux-x86_64.tar.gz"
           ln -s "$PWD/kkaebi-$v-linux-x86_64" kk
           test -x kk/bin/kkaebi-setup
+      # kkaebi-setup은 저장소 판(다음 릴리스에 실릴 것)을 쓴다. 릴리스 전에 고친 것을 컨테이너에서 보려는 것이다
+      - uses: actions/checkout@v7
+        with:
+          path: repo
       - name: bash로 깔기
         shell: bash
         run: |
           export HOME="$PWD/home"; mkdir -p "$HOME"
           SHELL=/bin/bash kk/bin/kkaebi +tools --tsv | tee tools.tsv
-          yes | SHELL=/bin/bash kk/bin/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          SHELL=/bin/bash KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
           echo "--- 더한 줄(bash)"; cat "$HOME/.bashrc" || true
       - name: zsh 줄 더하기
         shell: bash
         run: |
           export HOME="$PWD/home"
-          yes | SHELL=/bin/zsh kk/bin/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          SHELL=/bin/zsh KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
           echo "--- 더한 줄(zsh)"; cat "$HOME/.zshrc" || true
       - name: 결과
         shell: bash
@@ -168,10 +171,9 @@ jobs:
           for sh in bash zsh; do
             rc="$HOME/.${sh}rc"
             [ -f "$rc" ] || continue
-            # 사람이 새 탭을 열 때처럼 대화형으로 읽는다(터미널이 없어 나오는 작업 제어 경고는 거른다)
-            "$sh" -ic true 2> "$sh.raw"; code=$?
-            grep -vE 'job control|terminal process group|Inappropriate ioctl' "$sh.raw" > "$sh.err" || true
-            echo "$sh 줄 실행: 종료 $code"; cat "$sh.raw"
+            # 사람이 새 탭을 열 때처럼 터미널(pty)에서 대화형으로 읽는다. 터미널 없이 돌리면 작업 제어·zle 경고가 따로 난다
+            script -qec "$sh -ic true 2> $sh.err" /dev/null > /dev/null; code=$?
+            echo "$sh 줄 실행: 종료 $code"; cat "$sh.err"
             if [ "$code" != 0 ] || [ -s "$sh.err" ]; then bad=1; fi
           done
           exit $bad
