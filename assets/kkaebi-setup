@@ -84,6 +84,7 @@ selected() { # id
 
 INSTALLED=
 SKIPPED=
+RCSKIP=
 FAILED=
 CHANGED=
 BACKUP=
@@ -106,6 +107,16 @@ confirm() { # 물음
   return 1
 }
 
+# 걸 줄에서 셸이 열릴 때 돌 도구 명령만 꺼낸다(#1204). 꼴은 셋: eval "$(명령)", source <(명령), 명령 | source.
+# 명령은 영문·숫자·공백·.-_ 만 받는다. 다른 꼴이면 아무것도 꺼내지 않는다(줄 전체는 평가하지 않는다)
+rc_probe() {
+  # shellcheck disable=SC2016  # sed 식이라 $는 글자 그대로다
+  printf '%s\n' "$1" | sed -n \
+    -e 's/^eval "\$(\([A-Za-z0-9 ._-]*\))"$/\1/p' \
+    -e 's/^source <(\([A-Za-z0-9 ._-]*\))$/\1/p' \
+    -e 's/^\([A-Za-z0-9 ._-]*\) | source$/\1/p'
+}
+
 # rc 파일 끝에 줄을 더한다. 고치기 전에 묻는다. 이번 실행에서 처음 고치기 전에는 사본을 한 번 남긴다.
 add_rc_line() { # id 줄
   [ -n "$RCFILE" ] || return 0
@@ -118,6 +129,18 @@ add_rc_line() { # id 줄
     return 0
   fi
   printf '  %s\n' "설정 파일($RCFILE)에 더할 줄: $2"
+  # 그 명령이 이 컴퓨터의 도구 판에서 오류면(예: fzf 0.48 미만은 --zsh를 모름) 셸을 열 때마다 오류가 나므로 더하지 않는다
+  probe=$(rc_probe "$2")
+  if [ -n "$probe" ]; then
+    # shellcheck disable=SC2086  # 글자를 정해 둔 명령이라 낱말로 나눠 돌린다
+    if ! (set -f; $probe) < /dev/null > /dev/null 2> "$TMP/probe.err"; then
+      printf '  %s\n' "이 줄의 명령이 오류를 냅니다: $probe"
+      LC_ALL=C tr -d '\000-\010\013-\037\177' < "$TMP/probe.err" | sed -n '1,3s/^/    /p'
+      printf '  %s\n' "셸을 열 때마다 같은 오류가 나므로 더하지 않습니다. 도구가 옛 판이면 새 판이 필요할 수 있습니다."
+      RCSKIP="$RCSKIP $1"
+      return 0
+    fi
+  fi
   if ! confirm "더할까요?"; then
     printf '  %s\n' "설정 파일을 고치지 않았습니다."
     return 0
@@ -185,6 +208,7 @@ printf '\n--- 요약 ---\n'
 printf '깐 것:%s\n' "${INSTALLED:- 없음}"
 printf '건너뜀:%s\n' "${SKIPPED:- 없음}"
 printf '실패:%s\n' "${FAILED:- 없음}"
+[ -n "$RCSKIP" ] && printf '설정 파일에 더하지 않음:%s\n' "$RCSKIP"
 if [ -n "$CHANGED" ]; then
   printf '고친 파일:%s\n' "$CHANGED"
   [ -n "$BACKUP" ] && printf '사본: %s\n' "$BACKUP"
