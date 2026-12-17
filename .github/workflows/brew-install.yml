@@ -62,6 +62,31 @@ jobs:
           fi
           # formula가 없어야 `brew install kkaebi`가 cask를 고른다
           if brew list --formula kkaebi >/dev/null 2>&1; then echo "formula kkaebi가 깔렸다"; exit 1; fi
+      # 추천 도구(#1196): 깔린 kkaebi-setup으로 실제로 깔고, zsh에 더한 줄이 도는지 본다(#1201)
+      - name: 추천 도구 실제로 깔기 (cask만)
+        if: matrix.how == 'cask'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          home="$RUNNER_TEMP/tools-home"; mkdir -p "$home"
+          setup="$(brew --prefix)/bin/kkaebi-setup"
+          test -L "$setup"
+          HOME="$home" SHELL=/bin/zsh kkaebi +tools --tsv | tee tools.tsv
+          # --yes: 묻지 않고 진행(물음과 답하는 길은 scripts/test-kkaebi-setup.sh와 pty로 따로 봄)
+          HOME="$home" SHELL=/bin/zsh "$setup" --yes
+          bad=0
+          while IFS="$(printf '\t')" read -r kind id inst cmd _; do
+            [ "$kind" = tool ] || continue
+            [ "$cmd" = - ] && [ "$inst" = 0 ] && continue
+            if command -v "$id" >/dev/null; then echo "있음: $id -> $(command -v "$id")"; else echo "없음: $id"; bad=1; fi
+          done < tools.tsv
+          echo "--- 더한 줄"; cat "$home/.zshrc"
+          # 사람이 새 탭을 열 때처럼 터미널(pty)에서 대화형 zsh로 읽는다. 터미널 없이 돌리면 zle 경고가 따로 난다
+          HOME="$home" script -q /dev/null sh -c 'zsh -ic true 2> zsh.err' > /dev/null; rc=$?
+          cat zsh.err
+          [ "$rc" = 0 ] && [ ! -s zsh.err ] || bad=1
+          exit $bad
 
   # 윈도우: README 명령으로 우리 Scoop 버킷을 더하고 깔아 실행한다(#1186)
   scoop:
@@ -85,3 +110,121 @@ jobs:
           Get-Content scoop-version.out
           if ($p.ExitCode -ne 0 -or -not (Select-String -Path scoop-version.out -SimpleMatch $want -Quiet)) { throw "+version 출력에 버킷 판 $want 이 없다" }
           if (-not (Test-Path "$env:USERPROFILE\scoop\shims\btctl.exe")) { throw "btctl 바로가기(shim)가 없다" }
+
+  # 리눅스: 릴리스 tar.gz의 kkaebi-setup으로 배포판 패키지를 실제로 깔고, bash·zsh에 더한 줄이 도는지 본다(#1201)
+  tools-linux:
+    name: 추천 도구 깔기 (${{ matrix.image }})
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "debian:13", "fedora:latest", "archlinux:latest"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 30
+    steps:
+      - name: 준비(sudo·curl·zsh, 패키지 목록)
+        run: |
+          # 데스크톱에는 이미 있는 것들이다. 컨테이너는 root라 sudo가 비밀번호 없이 돈다
+          if command -v apt-get >/dev/null; then
+            apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y sudo curl ca-certificates zsh bsdutils
+          elif command -v dnf >/dev/null; then
+            dnf install -y sudo curl zsh tar gzip /usr/bin/script
+          elif command -v pacman >/dev/null; then
+            pacman -Sy --noconfirm sudo curl zsh tar gzip util-linux
+          fi
+      - name: 릴리스 묶음 받기
+        run: |
+          tag=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/dj258255/kkaebi/releases/latest | sed 's|.*/tag/||')
+          v=${tag#v}
+          echo "판 $v"
+          curl -fsSLO "https://github.com/dj258255/kkaebi/releases/download/$tag/kkaebi-$v-linux-x86_64.tar.gz"
+          tar xzf "kkaebi-$v-linux-x86_64.tar.gz"
+          ln -s "$PWD/kkaebi-$v-linux-x86_64" kk
+          test -x kk/bin/kkaebi-setup
+      # kkaebi-setup은 저장소 판(다음 릴리스에 실릴 것)을 쓴다. 릴리스 전에 고친 것을 컨테이너에서 보려는 것이다
+      - uses: actions/checkout@v7
+        with:
+          path: repo
+      - name: bash로 깔기
+        shell: bash
+        run: |
+          export HOME="$PWD/home"; mkdir -p "$HOME"
+          SHELL=/bin/bash kk/bin/kkaebi +tools --tsv | tee tools.tsv
+          # dnf·pacman은 깔기 전에 [y/N]을 따로 묻는다(사람은 탭에서 답한다). 여기서는 yes로 답하고,
+          # yes가 받는 SIGPIPE(141)가 종료 코드를 가리지 않게 pipefail을 끈다
+          set +o pipefail
+          yes | SHELL=/bin/bash KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          echo "--- 더한 줄(bash)"; cat "$HOME/.bashrc" || true
+      - name: zsh 줄 더하기
+        shell: bash
+        run: |
+          export HOME="$PWD/home"
+          # dnf·pacman은 깔기 전에 [y/N]을 따로 묻는다(사람은 탭에서 답한다). 여기서는 yes로 답하고,
+          # yes가 받는 SIGPIPE(141)가 종료 코드를 가리지 않게 pipefail을 끈다
+          set +o pipefail
+          yes | SHELL=/bin/zsh KKAEBI_BIN="$PWD/kk/bin/kkaebi" sh repo/assets/kkaebi-setup --yes || echo "kkaebi-setup 종료 코드 $?"
+          echo "--- 더한 줄(zsh)"; cat "$HOME/.zshrc" || true
+      - name: 결과
+        shell: bash
+        run: |
+          export HOME="$PWD/home"
+          bad=0
+          while IFS=$'\t' read -r kind id _ cmd _; do
+            [ "$kind" = tool ] || continue
+            if [ "$cmd" = - ]; then echo "명령 없음: $id"; continue; fi
+            if command -v "$id" >/dev/null; then echo "깔림: $id ($cmd) -> $(command -v "$id")"; else echo "안 깔림: $id ($cmd)"; bad=1; fi
+          done < tools.tsv
+          for sh in bash zsh; do
+            rc="$HOME/.${sh}rc"
+            [ -f "$rc" ] || continue
+            # 사람이 새 탭을 열 때처럼 터미널(pty)에서 대화형으로 읽는다. 터미널 없이 돌리면 작업 제어·zle 경고가 따로 난다
+            script -qec "$sh -ic true 2> $sh.err" /dev/null > /dev/null; code=$?
+            echo "$sh 줄 실행: 종료 $code"; cat "$sh.err"
+            if [ "$code" != 0 ] || [ -s "$sh.err" ]; then bad=1; fi
+          done
+          exit $bad
+
+  # 윈도우: kkaebi-setup이 없으니 +tools가 보이는 명령(scoop·winget)을 그대로 돌려 깔리는지 본다(#1201)
+  tools-windows:
+    name: 추천 도구 깔기 (windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: scoop 준비, 릴리스 zip 받기
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
+          & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
+          $r = Invoke-RestMethod -Uri https://api.github.com/repos/dj258255/kkaebi/releases/latest
+          $a = $r.assets | Where-Object { $_.name -like "kkaebi-*-windows-x86_64.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $a.browser_download_url -OutFile kk.zip
+          Expand-Archive kk.zip -DestinationPath kk
+      - name: +tools가 보이는 명령으로 깔기
+        shell: pwsh
+        run: |
+          $env:Path = "$env:USERPROFILE\scoop\shims;$env:Path"
+          $exe = (Get-ChildItem kk -Recurse -Filter kkaebi.exe | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $exe -ArgumentList "+tools","--tsv" -Wait -PassThru -NoNewWindow -RedirectStandardOutput tools.tsv
+          Get-Content tools.tsv
+          # 사람이 처음 winget을 쓸 때 답하는 원본 동의 물음을 미리 받아 둔다(CI에는 답할 사람이 없음)
+          winget list --accept-source-agreements | Out-Null
+          $bad = 0
+          foreach ($l in Get-Content tools.tsv) {
+            $f = $l -split "`t"
+            if ($f[0] -ne "tool") { continue }
+            $id = $f[1]; $cmd = $f[3]
+            if ($cmd -eq "-") { "명령 없음: $id"; continue }
+            if ($cmd -like "winget *") { $cmd = "$cmd --accept-package-agreements --accept-source-agreements --disable-interactivity" }
+            "돌림: $cmd"
+            Invoke-Expression $cmd
+            "종료 코드 $LASTEXITCODE"
+          }
+          $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\scoop\shims;$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+          foreach ($l in Get-Content tools.tsv) {
+            $f = $l -split "`t"
+            if ($f[0] -ne "tool" -or $f[3] -eq "-") { continue }
+            $c = Get-Command $f[1] -ErrorAction SilentlyContinue
+            if ($c) { "깔림: $($f[1]) -> $($c.Source)" } else { "안 깔림: $($f[1])"; $bad = 1 }
+          }
+          exit $bad
