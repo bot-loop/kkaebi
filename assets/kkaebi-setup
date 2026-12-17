@@ -1,0 +1,193 @@
+#!/bin/sh
+# kkaebi-setup: Kkaebi가 추천하는 도구를 깔고, 셸 설정 파일에 걸 줄을 더한다.
+# 사람이 탭에서 직접 돌릴 때만 쓴다. kkaebi와 설정 창은 설치도 파일 쓰기도 하지 않는다.
+#
+#   kkaebi-setup [--dry-run] [--yes] [--no-rc] [도구 id ...]
+#     --dry-run  무엇을 할지만 찍고 아무것도 돌리거나 쓰지 않는다
+#     --yes      묻지 않고 진행한다
+#     --no-rc    셸 설정 파일을 고치지 않는다
+#   도구를 안 적으면 깔리지 않은 것 전부.
+# 환경 변수 KKAEBI_BIN이 있으면 그 kkaebi를 쓴다.
+
+usage() {
+  printf '%s\n' "사용법: kkaebi-setup [--dry-run] [--yes] [--no-rc] [도구 id ...]"
+}
+
+DRY=0
+YES=0
+NORC=0
+WANT=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --dry-run) DRY=1 ;;
+    --yes|-y) YES=1 ;;
+    --no-rc) NORC=1 ;;
+    -h|--help) usage; exit 0 ;;
+    -*) printf '%s\n' "알 수 없는 옵션: $1" >&2; usage >&2; exit 2 ;;
+    *) WANT="$WANT $1" ;;
+  esac
+  shift
+done
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+
+find_kkaebi() {
+  if [ -n "${KKAEBI_BIN:-}" ]; then
+    [ -x "$KKAEBI_BIN" ] && { printf '%s\n' "$KKAEBI_BIN"; return 0; }
+    return 1
+  fi
+  for c in "$SELF_DIR/kkaebi" "$SELF_DIR/../MacOS/kkaebi"; do
+    [ -x "$c" ] && [ -f "$c" ] && { printf '%s\n' "$c"; return 0; }
+  done
+  command -v kkaebi 2>/dev/null
+}
+
+KK=$(find_kkaebi) || {
+  printf '%s\n' "kkaebi를 찾지 못했습니다." >&2
+  exit 1
+}
+
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/kkaebi-setup.XXXXXX") || exit 1
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+if ! "$KK" +tools --tsv > "$TMP/tsv" 2>/dev/null; then
+  printf '%s\n' "도구 목록을 읽지 못했습니다(kkaebi +tools --tsv 실패)." >&2
+  exit 1
+fi
+FIRST=$(sed -n 1p "$TMP/tsv")
+if [ "$FIRST" != "#kkaebi-tools 1" ]; then
+  printf '%s\n' "도구 목록의 형식이 낯섭니다. kkaebi와 kkaebi-setup의 판이 같은지 보세요." >&2
+  exit 1
+fi
+
+TAB=$(printf '\t')
+RCFILE=
+while IFS="$TAB" read -r kind a _ _ _; do
+  [ "$kind" = rc ] && RCFILE=$a
+done < "$TMP/tsv"
+[ "$RCFILE" = - ] && RCFILE=
+grep "^tool$TAB" "$TMP/tsv" > "$TMP/tools"
+
+# 인자로 받은 도구 id가 목록에 있는지 먼저 본다
+for w in $WANT; do
+  if ! cut -f2 "$TMP/tools" | grep -Fxq -e "$w"; then
+    printf '%s\n' "모르는 도구입니다: $w" >&2
+    exit 2
+  fi
+done
+
+selected() { # id
+  [ -z "$WANT" ] && return 0
+  for w in $WANT; do [ "$w" = "$1" ] && return 0; done
+  return 1
+}
+
+INSTALLED=
+SKIPPED=
+FAILED=
+CHANGED=
+BACKUP=
+STAMP=$(date +%Y%m%d-%H%M%S)
+# 사본은 실행 시작 때 이미 있던 파일만 남긴다(이번 실행이 새로 만든 파일은 사본이 필요 없다)
+RC_EXISTED=0
+[ -n "$RCFILE" ] && [ -e "$RCFILE" ] && RC_EXISTED=1
+
+# 사람에게 묻는다. --yes면 예, 표준 입력이 터미널이 아니면 아니오로 본다.
+confirm() { # 물음
+  [ "$YES" = 1 ] && return 0
+  if [ -t 0 ]; then
+    printf '  %s' "$1 [y/N] "
+    ans=
+    read -r ans
+    case $ans in y|Y|yes|YES) return 0 ;; esac
+    return 1
+  fi
+  printf '  %s\n' "터미널이 아니라 묻지 못해 건너뜁니다(--yes를 주면 진행)."
+  return 1
+}
+
+# rc 파일 끝에 줄을 더한다. 고치기 전에 묻는다. 이번 실행에서 처음 고치기 전에는 사본을 한 번 남긴다.
+add_rc_line() { # id 줄
+  [ -n "$RCFILE" ] || return 0
+  if [ -e "$RCFILE" ] && grep -Fxq -e "$2" "$RCFILE"; then
+    printf '  %s\n' "설정 파일에 이미 있음: $2"
+    return 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    printf '  %s\n' "설정 파일($RCFILE)에 더할 줄: $2"
+    return 0
+  fi
+  printf '  %s\n' "설정 파일($RCFILE)에 더할 줄: $2"
+  if ! confirm "더할까요?"; then
+    printf '  %s\n' "설정 파일을 고치지 않았습니다."
+    return 0
+  fi
+  if [ -e "$RCFILE" ]; then
+    if [ -z "$BACKUP" ] && [ "$RC_EXISTED" = 1 ]; then
+      BACKUP="$RCFILE.kkaebi-backup-$STAMP"
+      cp -p "$RCFILE" "$BACKUP" || { printf '%s\n' "사본을 만들지 못해 $RCFILE을 고치지 않습니다." >&2; BACKUP=; return 1; }
+    fi
+    # 끝에 줄바꿈이 없으면 먼저 줄을 바꾼다
+    if [ -s "$RCFILE" ] && [ -n "$(tail -c 1 "$RCFILE")" ]; then
+      printf '\n' >> "$RCFILE" || return 1
+    fi
+    [ -s "$RCFILE" ] && { printf '\n' >> "$RCFILE" || return 1; }
+  else
+    mkdir -p "$(dirname -- "$RCFILE")" || return 1
+  fi
+  printf '# kkaebi-setup: %s\n%s\n' "$1" "$2" >> "$RCFILE" || return 1
+  case " $CHANGED " in *" $RCFILE "*) ;; *) CHANGED="$CHANGED $RCFILE" ;; esac
+  printf '  %s\n' "설정 파일에 더함: $2"
+}
+
+while IFS="$TAB" read -r kind id inst cmd line <&3; do
+  selected "$id" || continue
+  printf '\n[%s]\n' "$id"
+  have=$inst
+  if [ "$inst" = 1 ]; then
+    printf '  %s\n' "이미 깔려 있습니다."
+    SKIPPED="$SKIPPED $id"
+  elif [ "$cmd" = - ]; then
+    printf '  %s\n' "이 컴퓨터에서 쓸 설치 명령이 없습니다."
+    SKIPPED="$SKIPPED $id"
+  else
+    printf '  %s\n' "돌릴 명령: $cmd"
+    if [ "$DRY" = 1 ]; then
+      printf '  %s\n' "(dry-run) 돌리지 않습니다."
+      SKIPPED="$SKIPPED $id"
+    else
+      go=0
+      confirm "깔까요?" && go=1
+      if [ "$go" = 1 ]; then
+        if sh -c "$cmd" 3<&-; then
+          INSTALLED="$INSTALLED $id"
+          have=1
+        else
+          printf '  %s\n' "설치에 실패했습니다."
+          FAILED="$FAILED $id"
+        fi
+      else
+        SKIPPED="$SKIPPED $id"
+      fi
+    fi
+  fi
+  # 깔려 있고(원래 있었거나 방금 깔았거나) 걸 줄이 있으면 설정 파일에 더한다
+  if [ "$NORC" != 1 ] && [ "$line" != - ] && [ -n "$line" ]; then
+    if [ "$have" = 1 ]; then
+      add_rc_line "$id" "$line" || { printf '  %s\n' "설정 파일을 고치지 못했습니다."; FAILED="$FAILED $id"; }
+    elif [ "$DRY" = 1 ] && [ -n "$RCFILE" ]; then
+      printf '  %s\n' "깔린 뒤 설정 파일($RCFILE)에 더할 줄: $line"
+    fi
+  fi
+done 3< "$TMP/tools"
+
+printf '\n--- 요약 ---\n'
+printf '깐 것:%s\n' "${INSTALLED:- 없음}"
+printf '건너뜀:%s\n' "${SKIPPED:- 없음}"
+printf '실패:%s\n' "${FAILED:- 없음}"
+if [ -n "$CHANGED" ]; then
+  printf '고친 파일:%s\n' "$CHANGED"
+  [ -n "$BACKUP" ] && printf '사본: %s\n' "$BACKUP"
+fi
+[ "$DRY" = 1 ] && printf '%s\n' "(dry-run: 아무것도 바꾸지 않았습니다)"
+[ -z "$FAILED" ]

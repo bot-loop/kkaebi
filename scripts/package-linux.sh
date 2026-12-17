@@ -33,7 +33,7 @@ NAME="kkaebi-$VERSION-linux-x86_64"
 STAGE="dist/$NAME"
 rm -rf "$STAGE" "dist/$NAME.tar.gz" "dist/$NAME.tar.gz.sha256"
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/icons/hicolor/512x512/apps" "$STAGE/licenses"
-install -m 755 target/release/kkaebi target/release/btctl "$STAGE/bin/"
+install -m 755 target/release/kkaebi target/release/btctl assets/kkaebi-setup "$STAGE/bin/"
 install -m 644 assets/linux/kkaebi.desktop "$STAGE/share/applications/"
 install -m 644 assets/icon/kkaebi-512.png "$STAGE/share/icons/hicolor/512x512/apps/kkaebi.png"
 install -m 644 LICENSE "$STAGE/LICENSE"
@@ -59,7 +59,7 @@ make_tree() {
   local root=$1
   rm -rf "$root"
   mkdir -p "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps" "$root/usr/share/doc/kkaebi/licenses"
-  install -m 755 target/release/kkaebi target/release/btctl "$root/usr/bin/"
+  install -m 755 target/release/kkaebi target/release/btctl assets/kkaebi-setup "$root/usr/bin/"
   install -m 644 assets/linux/kkaebi.desktop "$root/usr/share/applications/"
   install -m 644 assets/icon/kkaebi-512.png "$root/usr/share/icons/hicolor/512x512/apps/kkaebi.png"
   install -m 644 LICENSE "$root/usr/share/doc/kkaebi/LICENSE"
@@ -160,6 +160,7 @@ cp -a $D/root/usr %{buildroot}/usr
 %defattr(-,root,root,-)
 /usr/bin/kkaebi
 /usr/bin/btctl
+/usr/bin/kkaebi-setup
 /usr/share/applications/kkaebi.desktop
 /usr/share/icons/hicolor/512x512/apps/kkaebi.png
 %license /usr/share/doc/kkaebi/LICENSE

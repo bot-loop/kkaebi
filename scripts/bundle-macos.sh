@@ -47,6 +47,8 @@ swiftc -O -target arm64-apple-macos14 macos/settings/*.swift -o "$APP/Contents/M
 cp assets/icon/kkaebi.icns "$APP/Contents/Resources/"
 # AppleScript 사전(#634): Info.plist의 OSAScriptingDefinition이 이 파일을 가리킨다
 cp assets/macos/Kkaebi.sdef "$APP/Contents/Resources/"
+# 추천 도구 설치 스크립트(탭에서 사람이 돌린다). 실행 파일이 아니라 Resources의 자료라 따로 서명하지 않고, 아래 앱 서명이 해시로 봉인한다
+install -m 755 assets/kkaebi-setup "$APP/Contents/Resources/kkaebi-setup"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

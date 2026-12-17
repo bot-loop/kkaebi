@@ -72,6 +72,7 @@ const INFO_ACTIONS: &[(&str, &str)] = &[
         "설정 키의 값·기본·설명을 보입니다 (<키>, --option, --keybind)",
     ),
     ("settings-schema", "설정 창이 그릴 항목과 지금 값을 JSON으로 보입니다"),
+    ("tools", "추천 도구의 설치 여부와 설치 명령을 보입니다 (--json, --tsv)"),
     (
         "set-config",
         "설정 파일의 키 하나를 검사해 고칩니다 (<키> <값> | --reset <키>)",

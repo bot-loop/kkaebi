@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ObservedObject var store: SettingsStore
     @State private var selection: String?
     @State private var query: String
+    @StateObject private var tools = ToolsModel()
     /// 그림 찍기용: 창 서버 없이 그리면 NavigationSplitView의 왼쪽 목록이 비므로 같은 내용을 HStack으로 놓는다
     private let flatLayout: Bool
 
@@ -27,7 +28,7 @@ struct SettingsView: View {
                     HStack(spacing: 0) {
                         Sidebar(groups: schema.groups, selection: $selection, store: store).frame(width: 210)
                         Divider()
-                        DetailPane(schema: schema, selection: selection ?? schema.groups.first?.id, query: query, store: store)
+                        DetailPane(schema: schema, selection: selection ?? schema.groups.first?.id, query: query, store: store, tools: tools)
                     }
                     .background(Color(nsColor: .windowBackgroundColor))
                 } else {
@@ -35,7 +36,7 @@ struct SettingsView: View {
                         Sidebar(groups: schema.groups, selection: $selection, store: store)
                             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 250)
                     } detail: {
-                        DetailPane(schema: schema, selection: selection ?? schema.groups.first?.id, query: query, store: store)
+                        DetailPane(schema: schema, selection: selection ?? schema.groups.first?.id, query: query, store: store, tools: tools)
                     }
                     .searchable(text: $query, placement: .sidebar, prompt: "설정 검색")
                 }
@@ -95,6 +96,19 @@ struct Sidebar: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(g.title) 설정")
             }
+            HStack(spacing: 10) {
+                Image(systemName: "shippingbox")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(RoundedRectangle(cornerRadius: 6.5, style: .continuous).fill(Color.brown.gradient))
+                    .accessibilityHidden(true)
+                Text("추천 도구")
+            }
+            .padding(.vertical, 2)
+            .tag(toolsSidebarID)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("추천 도구")
         }
         .safeAreaInset(edge: .bottom) {
             Button { store.openConfigFile() } label: {
@@ -113,6 +127,7 @@ struct DetailPane: View {
     let selection: String?
     let query: String
     @ObservedObject var store: SettingsStore
+    @ObservedObject var tools: ToolsModel
 
     private var group: Group? { schema.groups.first { $0.id == selection } }
     private var q: String { query.trimmingCharacters(in: .whitespaces) }
@@ -121,6 +136,8 @@ struct DetailPane: View {
         VStack(spacing: 0) {
             if !q.isEmpty {
                 searchResults
+            } else if selection == toolsSidebarID {
+                ToolsView(model: tools)
             } else if let group {
                 if ["font", "appearance", "cursor"].contains(group.id) {
                     PreviewCard(store: store)
@@ -134,7 +151,7 @@ struct DetailPane: View {
                 }
             }
         }
-        .navigationTitle(q.isEmpty ? (group?.title ?? "설정") : "검색 결과")
+        .navigationTitle(q.isEmpty ? (selection == toolsSidebarID ? "추천 도구" : (group?.title ?? "설정")) : "검색 결과")
         .frame(minWidth: 560)
         .overlay(alignment: .bottom) {
             if let e = store.error {
