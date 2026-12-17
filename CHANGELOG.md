@@ -4,6 +4,8 @@
 
 ## [아직 릴리스하지 않음]
 
+- "설치 시험" 워크플로가 추천 도구 설치 명령을 실제로 깔아 봅니다: ubuntu 24.04·debian 13·fedora·archlinux 컨테이너와 macOS에서 `kkaebi-setup --yes`로, 윈도우에서 `+tools`가 보이는 scoop·winget 명령으로 깔고, bash·zsh에 더한 줄을 대화형 셸로 읽어 봅니다(#1201)
+
 ## [0.139.0] - 2026-12-17
 
 추천 도구(설정 창 화면, `kkaebi +tools`, `kkaebi-setup`)와 문서 정리를 담은 판입니다 (#1198).
