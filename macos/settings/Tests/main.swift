@@ -288,5 +288,85 @@ check(numberFieldWidth(maxValue: 72) == 64 && numberFieldWidth(maxValue: nil) ==
 check(numberFieldWidth(maxValue: 500_000_000) >= 11 * 8 + 16, "아홉 자리 수와 쉼표가 들어가는 너비")
 check(numberFieldWidth(maxValue: 500_000_000) > numberFieldWidth(maxValue: 100_000), "자릿수가 많으면 넓다")
 
+// MARK: 추천 도구(#1196)
+
+do {
+    let json = #"""
+    {"version":1,"shell":"zsh","rc_file":"~/.zshrc","setup_command":"'/A/kkaebi-setup'","future":{"x":1},
+     "tools":[
+      {"id":"starship","title":"starship","summary":"셸 프롬프트","homepage":"https://starship.rs","installed":true,"path":"/opt/homebrew/bin/starship","install":"brew install starship","rc_line":"eval \"$(starship init zsh)\"","rc_done":true,"extra":[1,2]},
+      {"id":"btop","title":"btop","summary":"자원 보기","homepage":null,"installed":false,"path":null,"install":null,"rc_line":null,"rc_done":false}
+     ]}
+    """#
+    let r = try ToolsReport.parse(Data(json.utf8))
+    check(r.version == 1 && r.shell == "zsh" && r.rcFile == "~/.zshrc" && r.setupCommand == "'/A/kkaebi-setup'", "도구 머리 필드")
+    check(r.tools.count == 2 && r.tools[0].installed && r.tools[0].path == "/opt/homebrew/bin/starship" && r.tools[0].rcDone, "설치된 도구")
+    check(r.tools[0].rcLine == "eval \"$(starship init zsh)\"" && r.tools[0].install == "brew install starship", "명령·걸 줄 글")
+    check(r.tools[1].homepage == nil && r.tools[1].path == nil && r.tools[1].install == nil && r.tools[1].rcLine == nil && !r.tools[1].installed, "null 필드")
+    let nulls = try ToolsReport.parse(Data(#"{"version":2,"shell":null,"rc_file":null,"setup_command":null,"tools":[]}"#.utf8))
+    check(nulls.version == 2 && nulls.shell == nil && nulls.setupCommand == nil && nulls.tools.isEmpty, "version이 1이 아니어도 읽고, null 머리")
+    let lean = try ToolsReport.parse(Data(#"{"tools":[{"id":"fzf"}]}"#.utf8))
+    check(lean.tools[0].title == "fzf" && !lean.tools[0].installed && !lean.tools[0].rcDone, "빠진 필드 기본값")
+    check((try? ToolsReport.parse(Data("not json".utf8))) == nil, "깨진 JSON은 오류")
+} catch { failed += 1; print("실패: 도구 JSON 해석 \(error)") }
+
+final class ToolsFake {
+    var calls: [(String, [String], [String: String])] = []
+    var newOut = "7\n"
+    var newStatus: Int32 = 0
+    var sendStatus: Int32 = 0
+    var copied: [String] = []
+    var opened: [URL] = []
+    func actions(socket: String? = "/s/bt.sock", btctl: String? = "/x/btctl") -> ToolsActions {
+        ToolsActions(socket: socket, btctl: btctl, runner: { [self] prog, args, env in
+            calls.append((prog, args, env))
+            if args.first == "new" { return RunResult(status: newStatus, out: Data(newOut.utf8), err: "") }
+            return RunResult(status: sendStatus, out: Data(), err: "")
+        }, copy: { [self] in copied.append($0) }, open: { [self] in opened.append($0); return true })
+    }
+}
+
+do {
+    let f = ToolsFake()
+    let r = f.actions().insertIntoNewTab("brew install starship")
+    check(r == .success(7), "탭 번호를 읽어 성공")
+    check(f.calls.count == 2 && f.calls[0].1 == ["new"] && f.calls[1].1 == ["send", "--tab", "7", "brew install starship"], "인자 배열이 정확히 new → send --tab N 글: \(f.calls.map(\.1))")
+    check(!f.calls.contains { $0.1.contains("--enter") }, "어디에도 --enter가 없다")
+    check(f.calls.allSatisfy { $0.0 == "/x/btctl" && $0.2 == ["BT_SOCKET": "/s/bt.sock"] }, "같은 btctl, 소켓 환경")
+}
+do {
+    for bad in ["", "abc", "7 8", "-1", "null", "7\n8"] {
+        let f = ToolsFake(); f.newOut = bad
+        let r = f.actions().insertIntoNewTab("brew install fzf")
+        check({ if case .failure = r { return true } else { return false } }() && f.calls.count == 1 && f.calls[0].1 == ["new"], "탭 번호를 못 얻으면 send를 부르지 않는다: \(bad.debugDescription)")
+    }
+    let f = ToolsFake(); f.newStatus = 1
+    check({ if case .failure = f.actions().insertIntoNewTab("x") { return true } else { return false } }() && f.calls.count == 1, "new가 실패하면 send 없음")
+    let g = ToolsFake(); g.sendStatus = 1
+    check({ if case .failure = g.actions().insertIntoNewTab("x y") { return true } else { return false } }(), "send 실패는 오류")
+}
+do {
+    for a in [ToolsFake().actions(socket: nil), ToolsFake().actions(socket: ""), ToolsFake().actions(btctl: nil)] {
+        check(!a.canInsert, "소켓이나 btctl이 없으면 넣을 수 없다")
+    }
+    let f = ToolsFake()
+    let r = f.actions(socket: nil).insertIntoNewTab("brew install fzf")
+    check(r == .failure(SettingsError(toolsNeedAppMessage)) && f.calls.isEmpty, "BT_SOCKET이 없으면 아무것도 부르지 않는다")
+    let g = ToolsFake()
+    check(g.actions().canInsert, "소켓이 있으면 넣을 수 있다")
+    for bad in ["", "--enter", "a\nb", "a\rb", "a\u{1b}b"] {
+        let h = ToolsFake()
+        _ = h.actions().insertIntoNewTab(bad)
+        check(h.calls.isEmpty, "넣을 수 없는 글은 아무것도 부르지 않는다: \(bad.debugDescription)")
+    }
+}
+do {
+    let f = ToolsFake(); let a = f.actions()
+    check(!a.openHomepage("http://starship.rs") && !a.openHomepage("javascript:alert(1)") && !a.openHomepage("file:///etc/passwd") && !a.openHomepage("starship.rs") && !a.openHomepage(nil) && !a.openHomepage("https://") && !a.openHomepage(""), "https가 아닌 홈페이지는 열지 않는다")
+    check(f.opened.isEmpty, "열지 않았다")
+    check(a.openHomepage("https://starship.rs") && f.opened.map(\.absoluteString) == ["https://starship.rs"], "https는 연다")
+    check(ToolsActions.safeURL("HTTPS://x.dev") == nil, "대문자 스킴도 막는다(보수적으로)")
+}
+
 print(failed == 0 ? "모두 통과" : "\(failed)건 실패")
 exit(failed == 0 ? 0 : 1)

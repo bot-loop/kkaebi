@@ -13,6 +13,7 @@ pub mod tabstyle;
 pub mod tabtitle;
 pub mod text_composition;
 pub mod theme;
+pub mod tools;
 pub mod trigger;
 pub mod update;
 pub mod user_regex;

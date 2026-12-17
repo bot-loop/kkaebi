@@ -564,6 +564,32 @@ pub fn run(action: &str, args: &[String]) -> Option<i32> {
             );
             0
         }
+        "tools" => {
+            if wants_help(args) {
+                return Some(help(action, "[--json | --tsv]"));
+            }
+            let f = match parse_flags(args, &["json", "tsv"], &[]) {
+                Ok(f) => f,
+                Err(e) => return bad(action, &e),
+            };
+            if !f.rest.is_empty() {
+                return bad(action, &format!("모르는 인자입니다: {}", f.rest[0]));
+            }
+            if f.has("json") && f.has("tsv") {
+                return bad(action, "--json과 --tsv는 함께 쓸 수 없습니다");
+            }
+            let env = bt_core::tools::Env::from_process();
+            let r = bt_core::tools::report(&env, bt_core::tools::INSTALL);
+            let text = if f.has("json") {
+                r.to_json(&env)
+            } else if f.has("tsv") {
+                r.to_tsv()
+            } else {
+                r.to_table(&env)
+            };
+            let _ = write!(out, "{text}");
+            0
+        }
         "set-config" => {
             if wants_help(args) {
                 return Some(help(action, "<키> <값> | --reset <키>"));

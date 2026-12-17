@@ -1,0 +1,7 @@
+{"version":1,"shell":"zsh","rc_file":"~/.zshrc","setup_command":"'/Applications/Kkaebi.app/Contents/Resources/kkaebi-setup'","tools":[
+{"id":"starship","title":"starship","summary":"셸 프롬프트","homepage":"https://starship.rs","installed":true,"path":"/opt/homebrew/bin/starship","install":"brew install starship","rc_line":"eval \"$(starship init zsh)\"","rc_done":true},
+{"id":"fzf","title":"fzf","summary":"퍼지 찾기","homepage":"https://github.com/junegunn/fzf","installed":false,"path":null,"install":"brew install fzf","rc_line":"source <(fzf --zsh)","rc_done":false},
+{"id":"lazygit","title":"lazygit","summary":"git 화면","homepage":"https://github.com/jesseduffield/lazygit","installed":false,"path":null,"install":"brew install lazygit","rc_line":null,"rc_done":false},
+{"id":"btop","title":"btop","summary":"자원 보기","homepage":"https://github.com/aristocratos/btop","installed":true,"path":"/opt/homebrew/Cellar/btop/1.4.0/bin/btop","install":null,"rc_line":null,"rc_done":false},
+{"id":"yazi","title":"yazi","summary":"파일 관리","homepage":"http://insecure.example","installed":false,"path":null,"install":null,"rc_line":null,"rc_done":false}
+]}
