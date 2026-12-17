@@ -133,6 +133,8 @@ pub struct Env {
     pub zdotdir: Option<PathBuf>,
     /// 실행 파일을 찾을 폴더(`KKAEBI_TOOLS_PATH` 또는 PATH)
     pub path: Vec<PathBuf>,
+    /// PATH 다음에 볼 잘 알려진 설치 폴더(`well_known_dirs`). `KKAEBI_TOOLS_PATH`를 주면 비어 있다
+    pub extra: Vec<PathBuf>,
     /// 윈도우의 PATHEXT(`.exe` 꼴). 그 밖에는 비어 있다
     pub pathext: Vec<String>,
     /// `KKAEBI_SETUP`
@@ -160,11 +162,60 @@ pub struct Report {
     pub tools: Vec<ToolStatus>,
 }
 
+/// PATH 다음에 볼 잘 알려진 설치 폴더(#1200). Dock·Finder로 띄운 macOS 앱은 launchd의 PATH
+/// (`/usr/bin:/bin:/usr/sbin:/sbin`)만 물려받아, 셸의 `.zprofile`이 더하는 Homebrew 폴더를 모른다.
+/// 폴더가 있는지만 보고 아무것도 실행하지 않는다(셸을 띄워 PATH를 물으면 사용자 시작 파일이 돈다)
+pub fn well_known_dirs(os: Os, home: Option<&Path>) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = Vec::new();
+    match os {
+        Os::MacOs => {
+            v.push("/opt/homebrew/bin".into());
+            v.push("/usr/local/bin".into());
+            if let Some(h) = home {
+                v.push(h.join(".cargo").join("bin"));
+                v.push(h.join(".local").join("bin"));
+            }
+        }
+        Os::Linux => {
+            v.push("/home/linuxbrew/.linuxbrew/bin".into());
+            v.push("/usr/local/bin".into());
+            v.push("/snap/bin".into());
+            if let Some(h) = home {
+                v.push(h.join(".linuxbrew").join("bin"));
+                v.push(h.join(".cargo").join("bin"));
+                v.push(h.join(".local").join("bin"));
+            }
+        }
+        Os::Windows => {
+            if let Some(h) = home {
+                v.push(h.join("scoop").join("shims"));
+                let local = h.join("AppData").join("Local").join("Microsoft");
+                v.push(local.join("WinGet").join("Links"));
+                v.push(local.join("WindowsApps"));
+            }
+        }
+    }
+    v
+}
+
 impl Env {
-    /// 지금 프로세스의 환경에서 읽는다. `KKAEBI_TOOLS_PATH`가 있으면 PATH 대신 그 값을 쓴다(시험용)
+    /// 찾을 폴더: PATH 다음에 잘 알려진 폴더(이미 PATH에 있으면 빼고)
+    pub fn search_dirs(&self) -> Vec<PathBuf> {
+        let mut v = self.path.clone();
+        for d in &self.extra {
+            if !v.contains(d) {
+                v.push(d.clone());
+            }
+        }
+        v
+    }
+
+    /// 지금 프로세스의 환경에서 읽는다. `KKAEBI_TOOLS_PATH`가 있으면 PATH 대신 그 값만 쓴다(시험용)
     pub fn from_process() -> Env {
         let os = Os::current();
-        let path_var = std::env::var_os("KKAEBI_TOOLS_PATH").or_else(|| std::env::var_os("PATH"));
+        let tools_path = std::env::var_os("KKAEBI_TOOLS_PATH");
+        let fixed = tools_path.is_some();
+        let path_var = tools_path.or_else(|| std::env::var_os("PATH"));
         let path = path_var
             .map(|v| {
                 std::env::split_paths(&v)
@@ -192,12 +243,18 @@ impl Env {
             })
             .filter(|h| !h.is_empty())
             .map(PathBuf::from);
+        let extra = if fixed {
+            Vec::new()
+        } else {
+            well_known_dirs(os, home.as_deref())
+        };
         Env {
             os,
             home,
             shell: std::env::var("SHELL").ok(),
             zdotdir: std::env::var_os("ZDOTDIR").map(PathBuf::from),
             path,
+            extra,
             pathext,
             setup_env: std::env::var_os("KKAEBI_SETUP")
                 .filter(|v| !v.is_empty())
@@ -329,19 +386,15 @@ pub fn report(env: &Env, table: &[(&str, &str, &str)]) -> Report {
     let shell = shell_name(env.shell.as_deref());
     let rc = shell.and_then(|s| rc_file(s, env.home.as_deref(), env.zdotdir.as_deref()));
     let rc_text = rc.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
-    let setup_command = find_setup(
-        env.setup_env.as_deref(),
-        env.exe_dir.as_deref(),
-        &env.path,
-        &env.pathext,
-    )
-    .map(|p| p.to_string_lossy().into_owned())
-    .filter(|s| !s.chars().any(char::is_control))
-    .map(|s| shell_quote(&s));
+    let dirs = env.search_dirs();
+    let setup_command = find_setup(env.setup_env.as_deref(), env.exe_dir.as_deref(), &dirs, &env.pathext)
+        .map(|p| p.to_string_lossy().into_owned())
+        .filter(|s| !s.chars().any(char::is_control))
+        .map(|s| shell_quote(&s));
     let tools = TOOLS
         .iter()
         .map(|t| {
-            let path = find_exe(&env.path, t.bin, &env.pathext);
+            let path = find_exe(&dirs, t.bin, &env.pathext);
             let rc_line = shell
                 .and_then(|s| t.rc.iter().find(|(sh, _)| *sh == s))
                 .map(|(_, l)| (*l).to_string());
@@ -355,7 +408,7 @@ pub fn report(env: &Env, table: &[(&str, &str, &str)]) -> Report {
                 homepage: t.homepage,
                 installed: path.is_some(),
                 path,
-                install: install_command(env.os, &env.path, &env.pathext, table, t.id),
+                install: install_command(env.os, &dirs, &env.pathext, table, t.id),
                 rc_line,
                 rc_done,
             }
@@ -474,10 +527,64 @@ mod tests {
             shell: Some("/bin/zsh".into()),
             zdotdir: None,
             path: vec![bin.to_path_buf()],
+            extra: vec![],
             pathext: vec![],
             setup_env: None,
             exe_dir: None,
         }
+    }
+
+    /// #1200: Dock으로 띄운 앱의 PATH는 `/usr/bin:/bin:/usr/sbin:/sbin`뿐이라 Homebrew 폴더가 없다.
+    /// 잘 알려진 설치 폴더를 PATH 뒤에 더 본다
+    #[test]
+    fn well_known_dirs_cover_package_manager_bins() {
+        let h = Path::new("/Users/u");
+        let mac = well_known_dirs(Os::MacOs, Some(h));
+        assert!(mac.contains(&PathBuf::from("/opt/homebrew/bin")), "{mac:?}");
+        assert!(mac.contains(&PathBuf::from("/usr/local/bin")), "{mac:?}");
+        assert!(mac.contains(&h.join(".cargo").join("bin")), "{mac:?}");
+        let lin = well_known_dirs(Os::Linux, Some(Path::new("/home/u")));
+        assert!(
+            lin.contains(&PathBuf::from("/home/linuxbrew/.linuxbrew/bin")),
+            "{lin:?}"
+        );
+        assert!(lin.contains(&PathBuf::from("/home/u/.local/bin")), "{lin:?}");
+        let w = Path::new("C:/Users/u");
+        let win = well_known_dirs(Os::Windows, Some(w));
+        assert!(win.contains(&w.join("scoop").join("shims")), "{win:?}");
+        assert!(
+            win.contains(&w.join("AppData").join("Local").join("Microsoft").join("WindowsApps")),
+            "{win:?}"
+        );
+        // 홈이 없으면 홈 밑 폴더는 없다
+        assert!(
+            well_known_dirs(Os::MacOs, None)
+                .iter()
+                .all(|d| !d.starts_with("/Users"))
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn extra_dirs_are_searched_after_path() {
+        let home = tmp("extra-h");
+        let launchd_path = tmp("extra-p"); // /usr/bin 같은 자리, 도구 없음
+        let brew_bin = tmp("extra-b"); // /opt/homebrew/bin 같은 자리
+        exe(&brew_bin, "brew");
+        exe(&brew_bin, "fzf");
+        let mut e = env(Os::MacOs, &home, &launchd_path);
+        let r = report(&e, INSTALL);
+        assert!(!r.tools[1].installed, "더하기 전에는 못 찾는다");
+        e.extra = vec![brew_bin.clone()];
+        let r = report(&e, INSTALL);
+        let fzf = &r.tools[1];
+        assert!(fzf.installed);
+        assert_eq!(fzf.path.as_deref(), Some(brew_bin.join("fzf").as_path()));
+        assert_eq!(r.tools[0].install.as_deref(), Some("brew install starship"));
+        // PATH에 있으면 PATH 쪽이 먼저다
+        exe(&launchd_path, "fzf");
+        let r = report(&e, INSTALL);
+        assert_eq!(r.tools[1].path.as_deref(), Some(launchd_path.join("fzf").as_path()));
     }
 
     #[test]

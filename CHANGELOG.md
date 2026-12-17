@@ -4,6 +4,7 @@
 
 ## [아직 릴리스하지 않음]
 
+- macOS: Dock·Finder로 띄운 깨비에서 설정 창 "추천 도구"가 Homebrew로 깐 도구와 `brew`를 못 찾아 모두 "설치되지 않음 · 설치 명령 없음"으로 보이던 것을 고쳤습니다. PATH 다음에 `/opt/homebrew/bin` 같은 잘 알려진 설치 폴더도 봅니다(#1200)
 - "설치 시험" 워크플로가 추천 도구 설치 명령을 실제로 깔아 봅니다: ubuntu 24.04·debian 13·fedora·archlinux 컨테이너와 macOS에서 `kkaebi-setup --yes`로, 윈도우에서 `+tools`가 보이는 scoop·winget 명령으로 깔고, bash·zsh에 더한 줄을 대화형 셸로 읽어 봅니다(#1201)
 
 ## [0.139.0] - 2026-12-17
