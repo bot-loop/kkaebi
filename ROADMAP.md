@@ -3009,6 +3009,23 @@ Ghostty main의 12월 병합분(2026-11-30 20:00 UTC ~ 12-09 05:01 UTC, 51건)�
 | 0.139 | [#1194](https://github.com/dj258255/kkaebi/issues/1194) | 다른 터미널에 견주는 말 걷어내기 | [#1195](https://github.com/dj258255/kkaebi/pull/1195) | 12-17 00:18 |
 | 0.139 | [#1196](https://github.com/dj258255/kkaebi/issues/1196) | 추천 도구 | [#1197](https://github.com/dj258255/kkaebi/pull/1197) | 12-17 01:06 |
 
+## 0.140.0 (2026-12-18)
+
+0.139.0의 추천 도구를 실제로 깔아 보며 찾은 결함 둘을 고친 판입니다.
+
+- 판의 내용
+  - Dock·Finder로 띄운 앱의 설정 창 "추천 도구"가 Homebrew로 깐 도구와 `brew`를 못 찾던 것(#1200). PATH 다음에 `/opt/homebrew/bin` 같은 잘 알려진 설치 폴더도 봅니다.
+  - `kkaebi-setup`이 줄을 더하기 전에 그 줄의 도구 명령을 한 번 돌려 보고, 오류면 더하지 않습니다(#1204). Ubuntu 24.04의 fzf 0.44가 `--zsh`를 몰라 셸마다 오류가 났습니다.
+  - "설치 시험" 워크플로가 macOS·archlinux·fedora·debian 13·ubuntu 24.04·윈도우에서 설치 명령을 실제로 깔고 셸 줄을 pty의 대화형 셸로 읽어 봅니다(#1201).
+- 확인한 것: 격리한 시험 앱에 설정 창의 명령 넣기 코드를 대어 새 탭에 Enter 없이 글이 들어가고, 그 탭에서 `kkaebi-setup`이 물음에 답을 받아 깔고 줄을 더하는 것. pty에서 `kkaebi-setup`의 `[y/N]` 물음.
+- 확인하지 못한 것: SwiftUI 단추를 손쉬운 사용으로 누르기(직접 띄운 설정 창의 손쉬운 사용 트리가 비어 있었음). Ubuntu에서 pty 안 zsh 오류가 시험에 잡히지 않았던 까닭.
+
+| 마일스톤 | 이슈 | 내용 | PR | 병합(UTC) |
+|---|---|---|---|---|
+| 0.140 | [#1200](https://github.com/dj258255/kkaebi/issues/1200) | Dock으로 띄운 앱에서 추천 도구가 Homebrew 도구를 못 찾음 | [#1203](https://github.com/dj258255/kkaebi/pull/1203) | 12-17 17:41 |
+| 0.140 | [#1204](https://github.com/dj258255/kkaebi/issues/1204) | 옛 fzf에서 오류 나는 줄을 더하지 않음 | [#1205](https://github.com/dj258255/kkaebi/pull/1205) | 12-17 22:42 |
+| 0.140 | [#1201](https://github.com/dj258255/kkaebi/issues/1201) | 설치 명령을 실제로 깔아 보는 시험 | [#1202](https://github.com/dj258255/kkaebi/pull/1202) | 12-17 22:56 |
+
 ## 다음
 
 - 0.91~0.97에서 '범수 님이 확인할 것'의 대부분을 주 세션이 확인했습니다.
