@@ -157,6 +157,16 @@ add_rc_line() { # id 줄
     [ -s "$RCFILE" ] && { printf '\n' >> "$RCFILE" || return 1; }
   else
     mkdir -p "$(dirname -- "$RCFILE")" || return 1
+    # bash는 .bash_profile이 있으면 .profile을 읽지 않는다. 새로 만들 때 있던 .profile을 계속 읽게 한다(#1208)
+    case $RCFILE in
+      */.bash_profile)
+        if [ -e "$HOME/.profile" ]; then
+          # shellcheck disable=SC2016  # 파일에 글자 그대로 쓴다
+          printf '# kkaebi-setup: profile\n%s\n\n' '[ -r "$HOME/.profile" ] && . "$HOME/.profile"' >> "$RCFILE" || return 1
+          printf '  %s\n' "$RCFILE을 새로 만들어 $HOME/.profile을 먼저 읽게 했습니다."
+        fi
+        ;;
+    esac
   fi
   printf '# kkaebi-setup: %s\n%s\n' "$1" "$2" >> "$RCFILE" || return 1
   case " $CHANGED " in *" $RCFILE "*) ;; *) CHANGED="$CHANGED $RCFILE" ;; esac
