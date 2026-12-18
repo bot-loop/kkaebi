@@ -244,5 +244,34 @@ write_tsv "$RC" "$(tool fzf 1 - "$FZF_LINE")"
 TOOLBIN="$W/oldbin" run_setup - --dry-run
 check "dry-run은 확인하지 않고 더할 줄을 보임" has "$W/out" "더할 줄: $FZF_LINE"
 
+# --- bash: .bash_profile을 새로 만들 때 있던 .profile이 가려지지 않게 먼저 읽는다(#1208)
+reset_env
+BP=$HOME_DIR/.bash_profile
+# shellcheck disable=SC2016  # 글자 그대로 넣는 줄
+SS_BASH='eval "$(starship init bash)"'
+# shellcheck disable=SC2016
+PROFILE_LINE='[ -r "$HOME/.profile" ] && . "$HOME/.profile"'
+printf 'export FROM_PROFILE=1\n' > "$HOME_DIR/.profile"
+write_tsv "$BP" "$(tool starship 1 - "$SS_BASH")"
+run_setup - --yes
+check ".bash_profile을 만듦" [ -f "$BP" ]
+check ".profile을 읽는 줄이 먼저" [ "$(grep -v '^#' "$BP" | head -1)" = "$PROFILE_LINE" ]
+check "걸 줄도 들어감" [ "$(count "$BP" "$SS_BASH")" = 1 ]
+check ".profile은 그대로" [ "$(cat "$HOME_DIR/.profile")" = "export FROM_PROFILE=1" ]
+run_setup - --yes
+check "두 번 돌려도 .profile 줄은 하나" [ "$(count "$BP" "$PROFILE_LINE")" = 1 ]
+# .bash_profile이 이미 있으면 .profile 줄을 넣지 않는다
+reset_env
+printf 'export A=1\n' > "$BP"
+printf 'export FROM_PROFILE=1\n' > "$HOME_DIR/.profile"
+write_tsv "$BP" "$(tool starship 1 - "$SS_BASH")"
+run_setup - --yes
+check "있던 .bash_profile에는 .profile 줄을 넣지 않음" lacks "$BP" '.profile"'
+# .profile이 없으면 넣지 않는다
+reset_env
+write_tsv "$BP" "$(tool starship 1 - "$SS_BASH")"
+run_setup - --yes
+check ".profile이 없으면 .profile 줄 없음" lacks "$BP" '.profile"'
+
 printf '통과 %s, 실패 %s (%s)\n' "$PASSES" "$FAILS" "$SUT_SH"
 [ "$FAILS" = 0 ]
