@@ -5502,7 +5502,7 @@ Ghostty와 다른 점이다.
 - 새 탭이 뜬 뒤 셸이 준비되기 전에 글이 들어가면, 셸에 따라 글이 프롬프트 앞에 한 번 더 보일 수 있다(재지 않았다).
 
 ### 확인
-- 시험: `bt-core`의 `tools::tests`(관리자 순서와 넘어가기, 설치 여부, 걸 줄이 이미 있는지, 작은따옴표 감싸기, 목록 글에 제어 문자 없음, 확인하지 못한 쌍이 표에 없음), `bt-app/tests/tools_cli.rs`(실행 파일의 `+tools --json`·`--tsv`), `macos/settings/Tests`(인자 배열이 `new --wait-ready` 다음 `send --tab N 글`이고 `--enter`가 없음, 탭 번호를 못 얻으면 send를 부르지 않음, 소켓이 없으면 아무것도 부르지 않음, `https://`가 아닌 주소는 열지 않음), `scripts/test-kkaebi-setup.sh`(가짜 `kkaebi`와 임시 HOME으로 58가지: dry-run, 묻기, 사본, 두 번 넣지 않기, 실패 뒤 계속, 오류 나는 줄은 더하지 않기).
+- 시험: `bt-core`의 `tools::tests`(관리자 순서와 넘어가기, 설치 여부, 걸 줄이 이미 있는지, 작은따옴표 감싸기, 목록 글에 제어 문자 없음, 확인하지 못한 쌍이 표에 없음), `bt-app/tests/tools_cli.rs`(실행 파일의 `+tools --json`·`--tsv`), `macos/settings/Tests`(인자 배열이 `new --wait-ready` 다음 `send --tab N 글`이고 `--enter`가 없음, 탭 번호를 못 얻으면 send를 부르지 않음, 소켓이 없으면 아무것도 부르지 않음, `https://`가 아닌 주소는 열지 않음), `scripts/test-kkaebi-setup.sh`(가짜 `kkaebi`와 임시 HOME으로 65가지: dry-run, 묻기, 사본, 두 번 넣지 않기, 실패 뒤 계속, 오류 나는 줄은 더하지 않기, 새 `.bash_profile`이 `.profile`을 먼저 읽기).
 - 이 Mac에서 진짜 `kkaebi +tools --tsv`와 `kkaebi-setup`을 임시 HOME으로 이어 돌려 `.zshrc`에 두 줄과 사본이 생기고, 다시 읽은 `+tools --json`의 `rc_done`이 참이 되는 것을 보았다(한 번).
 - 설정 창 화면은 창을 띄우지 않고 그린 그림으로만 보았다. 실제 창에서 단추를 눌러 새 탭에 글이 들어가는 것은 확인하지 않았다.
 - 리눅스·윈도우의 설치 명령은 패키지 페이지와 목록 파일로 이름만 확인했고 실제로 깔아 보지 않았다.
