@@ -73,6 +73,17 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
         env:
           BT_REQUIRE_PWSH: "1"
+      # #1212·#1217: 시험 프로세스가 panic 글 없이 끝나면(exit code 2173) 어느 모듈에서 죽었는지 본다. 윈도우는 처리되지 않은 예외로
+      # 죽은 프로세스를 응용 프로그램 이벤트 1000(죽은 모듈·예외 코드)·1001(WER)에 남긴다. 성공해도 돌려 "기록 없음"도 남긴다
+      # (기록이 없는데 시험이 죽었으면 충돌이 아니라 누가 종료 코드를 정해 끝낸 것이다)
+      - name: 윈도우 충돌 기록(시험 뒤)
+        if: always()
+        shell: pwsh
+        run: |
+          $since = (Get-Date).AddHours(-2)
+          $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001; StartTime = $since } -ErrorAction SilentlyContinue
+          if (-not $ev) { '응용 프로그램 오류 기록 없음(지난 2시간)'; exit 0 }
+          $ev | Sort-Object TimeCreated | ForEach-Object { '--- {0} ID {1}' -f $_.TimeCreated, $_.Id; $_.Message }
 
   windows-smoke:
     # 앱이 윈도우에서 실제로 창을 띄우고 ConPTY 셸을 돌리는지 잰다(#1151). 깨비를 격리한 폴더(APPDATA·LOCALAPPDATA·USERPROFILE)로 띄워
