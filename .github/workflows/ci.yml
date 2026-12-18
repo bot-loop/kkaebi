@@ -76,12 +76,13 @@ jobs:
       # #1212·#1217: 시험 프로세스가 panic 글 없이 끝나면(exit code 2173) 어느 모듈에서 죽었는지 본다. 윈도우는 처리되지 않은 예외로
       # 죽은 프로세스를 응용 프로그램 이벤트 1000(죽은 모듈·예외 코드)·1001(WER)에 남긴다. 성공해도 돌려 "기록 없음"도 남긴다
       # (기록이 없는데 시험이 죽었으면 충돌이 아니라 누가 종료 코드를 정해 끝낸 것이다)
+      # 번호 1000·1001은 출처마다 따로 쓰여(러너에서는 LoadPerf의 성능 카운터 기록도 같은 번호) 출처로 거른다
       - name: 윈도우 충돌 기록(시험 뒤)
         if: always()
         shell: pwsh
         run: |
           $since = (Get-Date).AddHours(-2)
-          $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001; StartTime = $since } -ErrorAction SilentlyContinue
+          $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', 'Windows Error Reporting'; Id = 1000, 1001; StartTime = $since } -ErrorAction SilentlyContinue
           if (-not $ev) { '응용 프로그램 오류 기록 없음(지난 2시간)'; exit 0 }
           $ev | Sort-Object TimeCreated | ForEach-Object { '--- {0} ID {1}' -f $_.TimeCreated, $_.Id; $_.Message }
 
