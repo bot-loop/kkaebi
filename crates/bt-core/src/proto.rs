@@ -243,6 +243,10 @@ pub struct TabInfo {
     /// 그 묶음이 접혀 있는지. 펴져 있거나 묶음이 없으면 필드가 없다
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub group_collapsed: bool,
+    /// 셸이 셸 통합으로 첫 프롬프트를 알렸는지(OSC 133, #1210). 참이면 입력을 받을 준비가 됐다.
+    /// 셸 통합이 없는 탭은 늘 거짓이다. 거짓이면 필드가 없다
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shell_ready: bool,
 }
 
 /// 소켓으로 내보내는 상태 설명·알림 제목의 글자 수 상한
@@ -670,6 +674,19 @@ mod tests {
         );
         let back: TabInfo = serde_json::from_str(&line).unwrap();
         assert_eq!(back, new);
+    }
+
+    /// #1210: 셸이 첫 프롬프트를 알렸는지. 거짓이면 내보내지 않고 옛 한 줄은 거짓으로 읽힌다
+    #[test]
+    fn tab_info_shell_ready_is_optional() {
+        let old = r#"{"id":3,"title":"zsh","active":true,"unread":false,"cwd":null,"process":"zsh"}"#;
+        let t: TabInfo = serde_json::from_str(old).unwrap();
+        assert!(!t.shell_ready);
+        assert!(!serde_json::to_string(&t).unwrap().contains("shell_ready"));
+        let new = TabInfo { shell_ready: true, ..t };
+        let line = serde_json::to_string(&new).unwrap();
+        assert!(line.contains(r#""shell_ready":true"#), "{line}");
+        assert_eq!(serde_json::from_str::<TabInfo>(&line).unwrap(), new);
     }
 
     #[test]

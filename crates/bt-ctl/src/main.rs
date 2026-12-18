@@ -10,7 +10,7 @@ const USAGE: &str = "사용: btctl <명령> [인자]
 
   ping                              터미널이 떠 있는지
   list [--json]                     탭 목록
-  new [--cwd 폴더] [--split 방향 | --window] [-- 명령 인자...]
+  new [--cwd 폴더] [--split 방향 | --window] [--wait-ready] [-- 명령 인자...]
                                     새 탭. --split right·down·left·up·auto면 탭(칸)을 나눠, --window면 새 창에 연다
   focus <탭>                        그 탭으로
   send [--tab N] [--enter] <글...>  탭에 글 넣기(--enter면 끝에 Enter)
@@ -155,6 +155,17 @@ fn build_send(tab: Option<u64>, rest: &[String]) -> Result<Call, Error> {
         return Err(usage("넣을 글이 필요합니다"));
     }
     Ok(Call::Send { tab, text })
+}
+
+/// `new --wait-ready`가 기다리는 상한
+const WAIT_READY_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// `list` 결과에서 그 탭의 셸이 첫 프롬프트를 알렸는가(`shell_ready`)
+fn tab_ready(list: &serde_json::Value, id: u64) -> bool {
+    list.as_array().is_some_and(|tabs| {
+        tabs.iter()
+            .any(|t| t["id"].as_u64() == Some(id) && t["shell_ready"].as_bool() == Some(true))
+    })
 }
 
 /// `list` 글 한 줄. 제목·프로세스·상태 글은 터미널 출력에서 온 글이라 제어 문자를 지운다
@@ -353,6 +364,7 @@ fn run(args: &[String]) -> Result<String, Error> {
             let mut command = Vec::new();
             let mut split = None;
             let mut window = false;
+            let mut wait_ready = false;
             let (tab, rest) = take_tab(rest)?;
             let mut it = rest.iter();
             while let Some(a) = it.next() {
@@ -366,6 +378,7 @@ fn run(args: &[String]) -> Result<String, Error> {
                         split = Some(d.clone());
                     }
                     "--window" => window = true,
+                    "--wait-ready" => wait_ready = true,
                     "--" => {
                         command = it.by_ref().cloned().collect();
                     }
@@ -387,6 +400,19 @@ fn run(args: &[String]) -> Result<String, Error> {
                     window,
                 },
             )?;
+            // --wait-ready(#1210): 새 탭의 셸이 첫 프롬프트를 알릴 때까지 기다린다. 바로 글을 넣으면 셸이 시작하는 동안
+            // 터미널이 글을 한 번 찍고 프롬프트 뒤에 또 찍힌다. 셸 통합이 없으면 알림이 오지 않아 기한까지 기다린 뒤 끝낸다
+            if wait_ready {
+                if let Some(id) = v["tab"].as_u64() {
+                    let deadline = std::time::Instant::now() + WAIT_READY_LIMIT;
+                    while std::time::Instant::now() < deadline {
+                        if tab_ready(&call(&socket, Call::List)?, id) {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
+                }
+            }
             Ok(v["tab"].to_string())
         }
         "quick" => {
@@ -699,6 +725,19 @@ mod tests {
         assert!(is_usage(build_send(None, &[])));
     }
 
+    /// #1210: `new --wait-ready`는 그 탭의 셸이 첫 프롬프트를 알렸는지(`shell_ready`)를 본다
+    #[test]
+    fn shell_ready_is_read_for_that_tab_only() {
+        let list = serde_json::json!([
+            { "id": 1, "title": "a", "active": false, "unread": false, "shell_ready": true },
+            { "id": 2, "title": "b", "active": true, "unread": false }
+        ]);
+        assert!(tab_ready(&list, 1));
+        assert!(!tab_ready(&list, 2), "필드가 없으면 아직");
+        assert!(!tab_ready(&list, 9), "없는 탭은 아직");
+        assert!(!tab_ready(&serde_json::json!({}), 1));
+    }
+
     #[test]
     fn list_line_shows_status_and_exit_code_with_clean_text() {
         let base = TabInfo {
@@ -714,6 +753,7 @@ mod tests {
             last_exit_code: None,
             group: None,
             group_collapsed: false,
+            shell_ready: false,
         };
         assert_eq!(list_line(&base), "*  3  zsh                      claude");
         let t = TabInfo {
@@ -744,6 +784,7 @@ mod tests {
             last_exit_code: Some(0),
             group: Some("빌\x1b]0;x\x07드".into()),
             group_collapsed: true,
+            shell_ready: false,
         };
         let l = list_line(&t);
         assert!(l.ends_with("종료 0  묶음: 빌 ]0;x 드 (접힘)"), "{l}");
