@@ -286,9 +286,39 @@ pub fn rc_file(shell: &str, home: Option<&Path>, zdotdir: Option<&Path>) -> Opti
             Some(z) => Some(z.join(".zshrc")),
             None => home.map(|h| h.join(".zshrc")),
         },
-        "bash" => home.map(|h| h.join(".bashrc")),
+        "bash" => home.map(bash_rc_file),
         "fish" => home.map(|h| h.join(".config").join("fish").join("config.fish")),
         _ => None,
+    }
+}
+
+/// bash에 줄을 걸 파일(#1208). 깨비의 bash 탭은 로그인 셸처럼 시작해(셸 통합의 `BT_BASH_LOGIN`, 통합을 끄면
+/// `bash -l`) `.bash_profile` → `.bash_login` → `.profile` 중 처음 있는 것만 읽고, `.bashrc`는 그 파일이 읽어 줄 때만 읽힌다.
+/// - 그 파일이 `.bashrc`를 읽으면 `.bashrc`(다른 터미널의 대화형 bash도 읽는다)
+/// - 아니면 그 파일. 단 `.profile`은 sh도 읽어 bash 줄을 두지 않고 `.bash_profile`을 새로 쓴다
+///   (그러면 `.profile`이 가려지므로 `kkaebi-setup`이 `.profile`을 읽는 줄을 먼저 넣는다)
+/// - 하나도 없으면 `.bash_profile`
+///
+/// 파일을 읽기만 하고 아무것도 실행하지 않는다
+fn bash_rc_file(home: &Path) -> PathBuf {
+    let login = [".bash_profile", ".bash_login", ".profile"]
+        .iter()
+        .map(|n| home.join(n))
+        .find(|p| p.is_file());
+    let Some(login) = login else {
+        return home.join(".bash_profile");
+    };
+    let text = std::fs::read_to_string(&login).unwrap_or_default();
+    let reads_bashrc = text.lines().any(|l| {
+        let l = l.trim_start();
+        !l.starts_with('#') && l.contains(".bashrc")
+    });
+    if reads_bashrc {
+        home.join(".bashrc")
+    } else if login.file_name().is_some_and(|n| n == ".profile") {
+        home.join(".bash_profile")
+    } else {
+        login
     }
 }
 
@@ -607,7 +637,8 @@ mod tests {
             Some(PathBuf::from("/z/.zshrc"))
         );
         assert_eq!(rc_file("zsh", Some(h), Some(Path::new(""))), Some(h.join(".zshrc")));
-        assert_eq!(rc_file("bash", Some(h), None), Some(h.join(".bashrc")));
+        // 로그인 파일이 하나도 없는 홈: bash 탭이 읽을 .bash_profile(#1208)
+        assert_eq!(rc_file("bash", Some(h), None), Some(h.join(".bash_profile")));
         assert_eq!(
             rc_file("fish", Some(h), None),
             Some(h.join(".config").join("fish").join("config.fish"))
@@ -615,6 +646,56 @@ mod tests {
         assert_eq!(rc_file("bash", None, None), None);
         assert_eq!(tilde(&h.join(".zshrc"), Some(h)), "~/.zshrc");
         assert_eq!(tilde(Path::new("/z/.zshrc"), Some(h)), "/z/.zshrc");
+    }
+
+    /// #1208: 깨비의 bash 탭은 로그인 셸이라 .bash_profile → .bash_login → .profile 중 처음 있는 것만 읽는다
+    #[test]
+    fn bash_rc_is_the_file_a_login_bash_reads() {
+        let h = tmp("bashrc");
+        let bash = |files: &[(&str, &str)]| {
+            for n in [".bash_profile", ".bash_login", ".profile", ".bashrc"] {
+                let _ = fs::remove_file(h.join(n));
+            }
+            for (n, body) in files {
+                fs::write(h.join(n), body).unwrap();
+            }
+            rc_file("bash", Some(&h), None).unwrap()
+        };
+        // .bashrc뿐: 로그인 bash는 .bashrc를 읽지 않는다
+        assert_eq!(bash(&[(".bashrc", "x=1\n")]), h.join(".bash_profile"));
+        // .bash_profile이 .bashrc를 읽으면 .bashrc
+        assert_eq!(
+            bash(&[(".bash_profile", "[ -f ~/.bashrc ] && . ~/.bashrc\n"), (".bashrc", "")]),
+            h.join(".bashrc")
+        );
+        assert_eq!(
+            bash(&[(".bash_profile", "source \"$HOME/.bashrc\"\n")]),
+            h.join(".bashrc")
+        );
+        // 읽지 않으면 .bash_profile
+        assert_eq!(
+            bash(&[(".bash_profile", "export A=1\n"), (".bashrc", "")]),
+            h.join(".bash_profile")
+        );
+        // 주석 속 .bashrc는 읽는 것이 아니다
+        assert_eq!(bash(&[(".bash_profile", "# . ~/.bashrc\n")]), h.join(".bash_profile"));
+        // .bash_login
+        assert_eq!(bash(&[(".bash_login", "export A=1\n")]), h.join(".bash_login"));
+        // .bash_profile이 있으면 .bash_login·.profile은 읽지 않는다
+        assert_eq!(
+            bash(&[(".bash_profile", "export A=1\n"), (".profile", ". ~/.bashrc\n")]),
+            h.join(".bash_profile")
+        );
+        // .profile(Ubuntu 기본 파일처럼 .bashrc를 읽음)이면 .bashrc
+        assert_eq!(
+            bash(&[(
+                ".profile",
+                "if [ -n \"$BASH_VERSION\" ]; then\n  . \"$HOME/.bashrc\"\nfi\n"
+            )]),
+            h.join(".bashrc")
+        );
+        // .profile이 .bashrc를 읽지 않으면 .profile에는 넣지 않는다(sh도 읽는 파일). .bash_profile을 새로 쓴다
+        assert_eq!(bash(&[(".profile", "export A=1\n")]), h.join(".bash_profile"));
     }
 
     #[test]
