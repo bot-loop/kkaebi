@@ -121,7 +121,9 @@ struct ToolsActions {
             return .failure(SettingsError("넣을 수 없는 글입니다"))
         }
         let env = ["BT_SOCKET": sock]
-        let made = runner(btctl, ["new"], env)
+        // --wait-ready(#1210): 새 탭의 셸이 첫 프롬프트를 그릴 때까지 기다린다(최대 5초). 바로 넣으면 셸이 시작하는 동안
+        // 터미널이 글을 한 번 찍고 프롬프트 뒤에 또 찍혀 두 번 보인다
+        let made = runner(btctl, ["new", "--wait-ready"], env)
         guard made.status == 0 else {
             return .failure(SettingsError(made.err.isEmpty ? "새 탭을 만들지 못했습니다" : made.err))
         }

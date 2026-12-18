@@ -2858,6 +2858,7 @@ impl App {
                             last_exit_code: t.last_command.as_ref().and_then(|c| c.exit_code),
                             group,
                             group_collapsed,
+                            shell_ready: t.session.has_shell_integration(),
                         }
                     })
                     .collect();

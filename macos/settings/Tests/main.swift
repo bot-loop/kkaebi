@@ -330,7 +330,7 @@ do {
     let f = ToolsFake()
     let r = f.actions().insertIntoNewTab("brew install starship")
     check(r == .success(7), "탭 번호를 읽어 성공")
-    check(f.calls.count == 2 && f.calls[0].1 == ["new"] && f.calls[1].1 == ["send", "--tab", "7", "brew install starship"], "인자 배열이 정확히 new → send --tab N 글: \(f.calls.map(\.1))")
+    check(f.calls.count == 2 && f.calls[0].1 == ["new", "--wait-ready"] && f.calls[1].1 == ["send", "--tab", "7", "brew install starship"], "인자 배열이 정확히 new --wait-ready → send --tab N 글(#1210: 셸 프롬프트를 기다린 뒤 넣는다): \(f.calls.map(\.1))")
     check(!f.calls.contains { $0.1.contains("--enter") }, "어디에도 --enter가 없다")
     check(f.calls.allSatisfy { $0.0 == "/x/btctl" && $0.2 == ["BT_SOCKET": "/s/bt.sock"] }, "같은 btctl, 소켓 환경")
 }
@@ -338,7 +338,7 @@ do {
     for bad in ["", "abc", "7 8", "-1", "null", "7\n8"] {
         let f = ToolsFake(); f.newOut = bad
         let r = f.actions().insertIntoNewTab("brew install fzf")
-        check({ if case .failure = r { return true } else { return false } }() && f.calls.count == 1 && f.calls[0].1 == ["new"], "탭 번호를 못 얻으면 send를 부르지 않는다: \(bad.debugDescription)")
+        check({ if case .failure = r { return true } else { return false } }() && f.calls.count == 1 && f.calls[0].1 == ["new", "--wait-ready"], "탭 번호를 못 얻으면 send를 부르지 않는다: \(bad.debugDescription)")
     }
     let f = ToolsFake(); f.newStatus = 1
     check({ if case .failure = f.actions().insertIntoNewTab("x") { return true } else { return false } }() && f.calls.count == 1, "new가 실패하면 send 없음")
