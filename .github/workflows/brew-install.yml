@@ -166,6 +166,8 @@ jobs:
         shell: bash
         run: |
           export HOME="$PWD/home"
+          # 깨비 탭처럼 TERM을 둔다. 컨테이너에는 TERM이 없어 fish가 "TERM environment variable not set" 경고를 낸다
+          export TERM=xterm-256color
           bad=0
           while IFS=$'\t' read -r kind id _ cmd _; do
             [ "$kind" = tool ] || continue
