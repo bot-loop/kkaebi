@@ -2,7 +2,7 @@
 
 처음 보는 분을 위한 안내입니다. 무엇인지, 설정과 기능, 구조, 보안 경계를 한 문서에 모았습니다. 설정은 [configuration.md](configuration.md), 이유와 근거는 [decisions.md](decisions.md)에 있습니다.
 
-이 문서는 0.140.0 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
+이 문서는 0.141.0 기준입니다. 이 문서에 없는 숫자는 재지 않은 것입니다.
 
 ## 무엇인가
 
@@ -236,7 +236,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 
 ## 지금 상태와 한계
 
-- **판.** 0.140.0입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
+- **판.** 0.141.0입니다. 1.0 전이라 기본 동작이 판마다 바뀔 수 있습니다. 바뀐 것은 [CHANGELOG.md](../CHANGELOG.md), 계획과 진행은 [ROADMAP.md](../ROADMAP.md)에 있습니다.
 - **macOS가 1순위입니다.** 실제 창에서 확인한 것은 macOS(Apple M2 Pro 한 기기)가 거의 전부입니다.
 - **Linux는 CPU 길입니다.** Linux GPU 길은 재지도 실제 창으로 보지도 않았습니다. CI는 Linux에서 전체를 빌드하고 시험하고, Xvfb 아래에서 앱을 띄워 `btctl`로 보내고 읽는 시험(`scripts/smoke-linux.sh`)을 돌립니다. 실제 리눅스 데스크톱(GNOME·KDE·Wayland)에서는 써 보지 않았습니다.
 - **Windows는 CI 시험까지입니다.** CI(windows-latest)에서 전체를 빌드하고 시험합니다. 제어 통로는 이 사용자만 붙는 이름 붙은 파이프입니다([ADR-119](decisions.md#adr-119-윈도우의-제어-통로는-이-사용자만-붙는-이름-붙은-파이프로-하고-파이프-이름-파일의-위치와-접근-권한을-유닉스-소켓과-같은-경계로-둔다)). CI가 창을 띄워 `cmd.exe`·PowerShell과 주고받는 것까지 봅니다(`scripts/smoke-windows.ps1`). 사람이 실제 윈도우 데스크톱에서 써 본 것은 아닙니다. 배포는 zip과 Scoop 버킷이고(코드 서명 없음), CI가 zip을 풀어서, 그리고 Scoop·winget 목록 파일로 깔아서 `+version`을 돌려 봅니다.
