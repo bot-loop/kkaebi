@@ -4,7 +4,7 @@
 
 ## [아직 릴리스하지 않음]
 
-- 저장소와 Homebrew tap·Scoop 버킷을 `bot-loop` 조직으로 옮겼습니다. 새로 설치할 때는 `brew tap bot-loop/tap`입니다. 이미 설치했으면 그대로 써도 됩니다(옛 주소는 GitHub가 넘겨 줍니다). 새 판 확인·릴리스 노트 주소도 새 주소를 씁니다(#1219).
+- 저장소와 Homebrew tap·Scoop 버킷을 `bot-loop` 조직으로 옮겼습니다. 새로 설치할 때는 `brew tap bot-loop/tap`입니다. Scoop은 그대로 써도 되고, `dj258255/tap`으로 받은 Homebrew는 한 번만 `brew trust --tap bot-loop/tap`이 필요합니다(Homebrew가 tap 이름을 바꾸고 새 이름은 믿는 tap이 아님, #1221). 새 판 확인·릴리스 노트 주소도 새 주소를 씁니다(#1219).
 
 ## [0.141.0] - 2026-12-18
 
