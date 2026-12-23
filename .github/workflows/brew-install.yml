@@ -34,8 +34,8 @@ jobs:
         run: |
           brew --version
           test ! -e /Applications/Kkaebi.app
-          brew tap dj258255/tap
-          brew trust --tap dj258255/tap
+          brew tap bot-loop/tap
+          brew trust --tap bot-loop/tap
           if [ "$HOW" = cask ]; then
             brew install --cask kkaebi
           else
@@ -103,7 +103,7 @@ jobs:
           Invoke-RestMethod -Uri https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
           & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
           $scoop = "$env:USERPROFILE\scoop\shims\scoop.ps1"
-          & $scoop bucket add kkaebi https://github.com/dj258255/scoop-bucket
+          & $scoop bucket add kkaebi https://github.com/bot-loop/scoop-bucket
           & $scoop install kkaebi/kkaebi
           if ($LASTEXITCODE -ne 0) { throw "scoop install 실패($LASTEXITCODE)" }
           $want = (Get-Content "$env:USERPROFILE\scoop\buckets\kkaebi\bucket\kkaebi.json" -Raw | ConvertFrom-Json).version
@@ -136,10 +136,10 @@ jobs:
           fi
       - name: 릴리스 묶음 받기
         run: |
-          tag=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/dj258255/kkaebi/releases/latest | sed 's|.*/tag/||')
+          tag=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/bot-loop/kkaebi/releases/latest | sed 's|.*/tag/||')
           v=${tag#v}
           echo "판 $v"
-          curl -fsSLO "https://github.com/dj258255/kkaebi/releases/download/$tag/kkaebi-$v-linux-x86_64.tar.gz"
+          curl -fsSLO "https://github.com/bot-loop/kkaebi/releases/download/$tag/kkaebi-$v-linux-x86_64.tar.gz"
           tar xzf "kkaebi-$v-linux-x86_64.tar.gz"
           ln -s "$PWD/kkaebi-$v-linux-x86_64" kk
           test -x kk/bin/kkaebi-setup
@@ -197,7 +197,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           Invoke-RestMethod -Uri https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
           & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
-          $r = Invoke-RestMethod -Uri https://api.github.com/repos/dj258255/kkaebi/releases/latest
+          $r = Invoke-RestMethod -Uri https://api.github.com/repos/bot-loop/kkaebi/releases/latest
           $a = $r.assets | Where-Object { $_.name -like "kkaebi-*-windows-x86_64.zip" } | Select-Object -First 1
           Invoke-WebRequest -Uri $a.browser_download_url -OutFile kk.zip
           Expand-Archive kk.zip -DestinationPath kk

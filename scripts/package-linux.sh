@@ -104,7 +104,7 @@ Depends: libc6 (>= $GLIBC_MIN), libxkbcommon0$extra
 Recommends: libvulkan1, mesa-vulkan-drivers, libx11-6, libxcb1, libxkbcommon-x11-0, libxcursor1, libxi6, libxrandr2, libwayland-client0
 Section: x11
 Priority: optional
-Homepage: https://github.com/dj258255/kkaebi
+Homepage: https://github.com/bot-loop/kkaebi
 Description: Kkaebi, a terminal emulator
  Ghostty-like terminal emulator written in Rust. The shell integration,
  themes and fonts are built into the executable. Also installs btctl, the
@@ -130,7 +130,7 @@ Version: $VERSION
 Release: 1
 Summary: Kkaebi, a terminal emulator
 License: MIT
-URL: https://github.com/dj258255/kkaebi
+URL: https://github.com/bot-loop/kkaebi
 AutoReqProv: no
 Requires: libc.so.6(GLIBC_$GLIBC_MIN)(64bit)
 Requires: libxkbcommon.so.0()(64bit)

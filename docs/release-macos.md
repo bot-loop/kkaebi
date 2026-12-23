@@ -44,7 +44,7 @@ scripts/bundle-macos.sh --sign "Developer ID Application: 이름 (TEAMID)" --not
 
 ## 공식 Homebrew cask로 가기
 
-공식 목록(homebrew/cask)에 들어가면 tap과 신뢰 등록 없이 `brew install --cask kkaebi` 한 줄로 깔립니다. 지금은 우리 tap(`dj258255/tap`)에만 있습니다.
+공식 목록(homebrew/cask)에 들어가면 tap과 신뢰 등록 없이 `brew install --cask kkaebi` 한 줄로 깔립니다. 지금은 우리 tap(`bot-loop/tap`)에만 있습니다.
 
 2026-12-11에 `brew audit --new --online --cask dj258255/tap/kkaebi`를 돌렸을 때 걸린 것은 둘입니다(`brew style`은 통과):
 

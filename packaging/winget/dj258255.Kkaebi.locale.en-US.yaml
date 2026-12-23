@@ -6,9 +6,9 @@ PackageLocale: en-US
 Publisher: dj258255
 PublisherUrl: https://github.com/dj258255
 PackageName: Kkaebi
-PackageUrl: https://github.com/dj258255/kkaebi
+PackageUrl: https://github.com/bot-loop/kkaebi
 License: MIT
-LicenseUrl: https://github.com/dj258255/kkaebi/blob/main/LICENSE
+LicenseUrl: https://github.com/bot-loop/kkaebi/blob/main/LICENSE
 ShortDescription: A terminal emulator written in Rust
 Tags:
 - terminal

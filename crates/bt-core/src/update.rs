@@ -7,14 +7,14 @@ use std::path::Path;
 use crate::config::AutoUpdate;
 
 /// 릴리스 응답을 받는 주소(GitHub API의 최신 정식 판)
-pub const FEED_URL: &str = "https://api.github.com/repos/dj258255/kkaebi/releases/latest";
+pub const FEED_URL: &str = "https://api.github.com/repos/bot-loop/kkaebi/releases/latest";
 /// 하루에 한 번
 pub const CHECK_INTERVAL_SECS: u64 = 86_400;
 /// 응답 글의 크기 상한(읽은 뒤에 본다)
 pub const FEED_MAX_BYTES: usize = 1024 * 1024;
 /// 상태 파일의 크기 상한
 const STATE_MAX_BYTES: usize = 16 * 1024;
-const RELEASES_BASE: &str = "https://github.com/dj258255/kkaebi/releases/";
+const RELEASES_BASE: &str = "https://github.com/bot-loop/kkaebi/releases/";
 
 /// 유의적 버전. 프리릴리스(`-rc.1`)는 같은 숫자의 정식보다 낮다
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -415,7 +415,7 @@ mod tests {
       "draft": false,
       "prerelease": false,
       "published_at": "2026-12-05T10:11:12Z",
-      "html_url": "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0",
+      "html_url": "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0",
       "body": "노트",
       "assets": [
         {"name": "Kkaebi-0.128.0.dmg.sha256", "size": 90},
@@ -427,7 +427,7 @@ mod tests {
         Release {
             version: v.into(),
             published_at: "2026-12-05T00:00:00Z".into(),
-            html_url: format!("https://github.com/dj258255/kkaebi/releases/tag/v{v}"),
+            html_url: format!("https://github.com/bot-loop/kkaebi/releases/tag/v{v}"),
             size: None,
         }
     }
@@ -464,7 +464,7 @@ mod tests {
         let r = parse_feed(FEED).unwrap().unwrap();
         assert_eq!(r.version, "0.128.0");
         assert_eq!(r.published_at, "2026-12-05T10:11:12Z");
-        assert_eq!(r.html_url, "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0");
+        assert_eq!(r.html_url, "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0");
         assert_eq!(r.size, Some(9_900_000), "`.dmg.sha256`이 아니라 `.dmg`의 크기");
     }
 
@@ -500,17 +500,17 @@ mod tests {
         let mut r = rel("0.128.0");
         assert_eq!(
             notes_url(&r),
-            "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0"
+            "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0"
         );
         r.html_url = "https://evil.example/x".into();
         assert_eq!(
             notes_url(&r),
-            "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0"
+            "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0"
         );
-        r.html_url = "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0\n--x".into();
+        r.html_url = "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0\n--x".into();
         assert_eq!(
             notes_url(&r),
-            "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0"
+            "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0"
         );
     }
 

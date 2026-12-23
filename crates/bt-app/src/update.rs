@@ -249,7 +249,7 @@ mod tests {
 
     const FEED: &str = r#"{"tag_name":"v0.128.0","draft":false,"prerelease":false,
       "published_at":"2026-12-05T10:11:12Z",
-      "html_url":"https://github.com/dj258255/kkaebi/releases/tag/v0.128.0",
+      "html_url":"https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0",
       "assets":[{"name":"Kkaebi-0.128.0.dmg","size":9900000}]}"#;
 
     fn tmpdir(tag: &str) -> PathBuf {

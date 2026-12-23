@@ -10,7 +10,7 @@ Kkaebi는 순수 Rust 터미널 에뮬레이터입니다. PTY, VT 해석, 그리
 
 AI 에이전트 화면(에이전트 목록·상태·훅·구독 사용량)은 이 저장소의 일이 아닙니다.
 
-- [b-studio](https://github.com/dj258255/b-studio)가 맡습니다.
+- [b-studio](https://github.com/bot-loop/jangseung)가 맡습니다.
   - Kkaebi 안에서 도는 프로그램 중 하나입니다([ADR-005](decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
 
 Claude Code 같은 AI CLI가 쓰는 표준 신호는 빠짐없이 받습니다. 이것은 터미널이 할 일입니다([ADR-006](decisions.md#adr-006-ghostty는-본보기일-뿐-기대지-않는다-ai-cli가-가장-잘-도는-우리-터미널), [조사 기록](research/2026-11-06-agentic-terminal.md)).
@@ -188,7 +188,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 - **읽기 전용 칸.** 사람의 입력 길은 PTY 쓰기 한 곳에서 막습니다([ADR-018](decisions.md#adr-018-읽기-전용-칸은-pty-쓰기-한-곳에서-막고-btctl-send도-막으며-프로그램이-물은-것에-대한-터미널의-답은-막지-않는다)).
 - **`unsafe` 금지.** 작업 공간에서 `unsafe_code = "deny"`입니다.
 
-취약점은 공개 이슈가 아니라 [비공개 취약점 제보](https://github.com/dj258255/kkaebi/security/advisories/new)로 보냅니다.
+취약점은 공개 이슈가 아니라 [비공개 취약점 제보](https://github.com/bot-loop/kkaebi/security/advisories/new)로 보냅니다.
 
 ## 핵심 결정
 
@@ -217,7 +217,7 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 
 ## 리눅스·윈도우에 설치
 
-릴리스 파일은 [GitHub 릴리스](https://github.com/dj258255/kkaebi/releases)에서 받고, 파일마다 `.sha256`이 곁에 있습니다. deb·rpm·AppImage는 0.137.0부터, tar.gz·zip은 0.135.0부터 붙습니다.
+릴리스 파일은 [GitHub 릴리스](https://github.com/bot-loop/kkaebi/releases)에서 받고, 파일마다 `.sha256`이 곁에 있습니다. deb·rpm·AppImage는 0.137.0부터, tar.gz·zip은 0.135.0부터 붙습니다.
 
 | 환경 | 파일 | 설치 |
 |---|---|---|
@@ -225,13 +225,13 @@ PTY 바이트 ──> bt-term 읽기 스레드 ──┬─> VT 엔진(alacritty
 | 페도라·RHEL 계열 | `kkaebi-<판>-1.x86_64.rpm` | `sudo dnf install ./kkaebi-<판>-1.x86_64.rpm` |
 | 배포판 상관없이 | `kkaebi-<판>-x86_64.AppImage` | `chmod +x`로 실행 권한을 주고 실행. FUSE가 없으면 `--appimage-extract-and-run` |
 | 풀어서 쓰기 | `kkaebi-<판>-linux-x86_64.tar.gz` | 풀고 `bin/kkaebi` 실행(시스템에 설치하지 않음) |
-| 윈도우(Scoop) | 버킷 `dj258255/scoop-bucket` | `scoop bucket add kkaebi https://github.com/dj258255/scoop-bucket` 뒤 `scoop install kkaebi/kkaebi` |
+| 윈도우(Scoop) | 버킷 `bot-loop/scoop-bucket` | `scoop bucket add kkaebi https://github.com/bot-loop/scoop-bucket` 뒤 `scoop install kkaebi/kkaebi` |
 | 윈도우 | `kkaebi-<판>-windows-x86_64.zip` | 풀고 `kkaebi.exe` 실행 |
 
 - deb·rpm은 `kkaebi`와 `btctl`을 `/usr/bin`에, 데스크톱 파일과 아이콘을 `/usr/share`에 둡니다. 필수 의존성은 `libc`(빌드한 ubuntu-24.04의 glibc 판 이상)와 `libxkbcommon`입니다. X11·Wayland·Vulkan 라이브러리는 실행 중에 불러 쓰므로 권장 의존성으로 둡니다(apt는 기본으로 깔고, `dnf`는 `--setopt=install_weak_deps=False`를 주면 건너뜁니다). 필수 의존성은 빌드할 때 실행 파일에서 읽어 적습니다.
 - AppImage는 `libxkbcommon`·그래픽 라이브러리를 묶지 않고 시스템 것을 씁니다.
 - 리눅스·윈도우 파일은 서명하지 않았습니다. 패키지 저장소(apt·dnf 저장소)도 없어 업데이트는 새 파일을 받아 다시 깝니다.
-- **목록.** Scoop은 우리 버킷(`dj258255/scoop-bucket`)에 있습니다. winget은 microsoft/winget-pkgs에 냈고 심사를 기다립니다. AUR·Flathub에는 올리지 않았습니다(계정과 별도 심사가 필요). 목록 파일 틀은 `packaging/winget/`·`packaging/scoop/kkaebi.json`이고, `scripts/packaging-manifests.sh <판>`이 릴리스 파일로 `dist/packaging/`에 채웁니다.
+- **목록.** Scoop은 우리 버킷(`bot-loop/scoop-bucket`)에 있습니다. winget은 microsoft/winget-pkgs에 냈고 심사를 기다립니다. AUR·Flathub에는 올리지 않았습니다(계정과 별도 심사가 필요). 목록 파일 틀은 `packaging/winget/`·`packaging/scoop/kkaebi.json`이고, `scripts/packaging-manifests.sh <판>`이 릴리스 파일로 `dist/packaging/`에 채웁니다.
 - **확인한 것과 못 한 것.** CI가 deb를 우분투 러너에 `apt install`하고, rpm을 페도라 컨테이너에 `dnf install`하고, AppImage를 풀어서 각각 `kkaebi +version`을 돌립니다. 윈도우는 채운 Scoop 매니페스트로 러너에서 `scoop install`해 `+version`을 돌립니다. 창을 띄워 쓰는 것은 확인하지 않았고(deb·rpm·AppImage는 가상 화면에서도 돌리지 않음), 다른 배포판(데비안·페도라 외, 오래된 glibc)에서는 깔아 보지 않았습니다. winget 매니페스트는 러너에 winget이 있을 때만 `winget validate`합니다.
 
 ## 지금 상태와 한계
