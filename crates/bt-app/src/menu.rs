@@ -413,7 +413,7 @@ fn template() -> String {
     format!("# Kkaebi 설정(Ghostty와 같은 문법). 고친 뒤 {reload} 로 다시 읽습니다.\n{TEMPLATE_REST}")
 }
 
-const TEMPLATE_REST: &str = "# 지원하는 키: https://github.com/dj258255/kkaebi/blob/main/docs/configuration.md
+const TEMPLATE_REST: &str = "# 지원하는 키: https://github.com/bot-loop/kkaebi/blob/main/docs/configuration.md
 # 테마 목록: kkaebi --list-themes
 
 # theme = Catppuccin Mocha

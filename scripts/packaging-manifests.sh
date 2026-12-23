@@ -22,7 +22,7 @@ if [ -f "$DIST/$ZIP" ]; then
   [ "$got" = "$SHA" ] || { echo "$ZIP의 sha256이 .sha256 파일과 다릅니다" >&2; exit 1; }
 fi
 
-BASE=${KK_BASE_URL:-https://github.com/dj258255/kkaebi/releases/download/v$VERSION}
+BASE=${KK_BASE_URL:-https://github.com/bot-loop/kkaebi/releases/download/v$VERSION}
 OUT=${KK_OUT:-dist/packaging}
 SHA_UPPER=$(printf '%s' "$SHA" | tr 'a-f' 'A-F')
 rm -rf "$OUT"

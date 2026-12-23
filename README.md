@@ -9,7 +9,7 @@
 <img src="docs/images/window-demo.png" width="760" alt="Kkaebi 창. 위쪽 탭 줄에 탭 셋이 있고 가운데 cargo build 탭 아래에 일하는 중을 알리는 파란 막대가 있다. 왼쪽 칸에는 한글 문장, 16색·256색·24비트 색, 굵게·기울임·밑줄·물결 밑줄·겹밑줄·반전·취소선 글자, 둥근 상자 선과 막대, 색 이모지와 링크가 있고, 오른쪽으로 나눈 칸에는 cargo test 출력이 있다">
 
 - 아직 1.0 전입니다. 처음이면 [docs/overview.md](docs/overview.md)부터.
-- 순수 터미널입니다. AI 에이전트 목록·상태 같은 작업 화면은 넣지 않고 [b-studio](https://github.com/dj258255/b-studio)가 맡습니다([ADR-005](docs/decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
+- 순수 터미널입니다. AI 에이전트 목록·상태 같은 작업 화면은 넣지 않고 [b-studio](https://github.com/bot-loop/jangseung)가 맡습니다([ADR-005](docs/decisions.md#adr-005-b-terminal은-순수-터미널이고-ai-작업-화면은-b-studio가-맡는다)).
 
 ## 장점
 
@@ -55,24 +55,25 @@
 | 리눅스 (x86_64) | 데비안·우분투 `.deb`, 페도라 `.rpm` | AppImage, tar.gz |
 | 윈도우 (x86_64) | `scoop install kkaebi/kkaebi` (버킷 추가 먼저) | zip을 풀고 `kkaebi.exe` |
 
-받는 곳은 모두 [GitHub 릴리스](https://github.com/dj258255/kkaebi/releases)이고, 파일마다 `.sha256`이 곁에 있습니다.
+받는 곳은 모두 [GitHub 릴리스](https://github.com/bot-loop/kkaebi/releases)이고, 파일마다 `.sha256`이 곁에 있습니다.
 
 ### macOS — Homebrew
 
 ```sh
-brew tap dj258255/tap
-brew trust --tap dj258255/tap   # Homebrew 7부터 바깥 tap은 신뢰 등록이 필요합니다
+brew tap bot-loop/tap
+brew trust --tap bot-loop/tap   # Homebrew 7부터 바깥 tap은 신뢰 등록이 필요합니다
 brew install --cask kkaebi      # brew install kkaebi 도 같습니다
 ```
 
 - `/Applications/Kkaebi.app`에 들어가고 `kkaebi`·`btctl` 명령도 연결됩니다. Launchpad·Spotlight·Alfred에서 찾을 수 있습니다.
 - 처음 두 줄(tap 추가·신뢰 등록)이 필요합니다. 공식 Homebrew 목록은 저장소 인지도 기준을 넘어야 들어갈 수 있어 아직 우리 tap에 있습니다([docs/release-macos.md](docs/release-macos.md)).
 - 올리기: `brew upgrade --cask kkaebi`(설정 `auto-update = download`면 새 판을 미리 받아 둡니다).
+- 2026-12-23에 저장소와 tap·버킷을 `dj258255`에서 `bot-loop` 조직으로 옮겼습니다. 그 전에 `dj258255/tap`이나 옛 버킷 주소로 받았으면 그대로 써도 됩니다(옛 주소는 GitHub가 넘겨 줍니다).
 - 0.136.0까지 있던 소스 빌드 formula(`kkaebi`)는 없앴습니다. 깔아 두었다면 `brew uninstall --formula kkaebi` 뒤 위 명령으로 깝니다.
 
 ### macOS — Homebrew 없이
 
-[릴리스](https://github.com/dj258255/kkaebi/releases)에서 `Kkaebi-<판>.dmg`를 받아 열고, Kkaebi를 응용 프로그램 폴더로 끌어다 놓습니다.
+[릴리스](https://github.com/bot-loop/kkaebi/releases)에서 `Kkaebi-<판>.dmg`를 받아 열고, Kkaebi를 응용 프로그램 폴더로 끌어다 놓습니다.
 
 - 0.137.0부터 앱과 DMG는 Developer ID로 서명하고 Apple 공증을 받았습니다. 더블클릭하면 바로 열립니다(0.136.0까지는 처음 열 때 시스템 설정에서 "그래도 열기"를 눌러야 했습니다).
 - 터미널에서 `kkaebi`·`btctl` 명령을 쓰려면 `/Applications/Kkaebi.app/Contents/MacOS`를 PATH에 넣습니다.
@@ -107,11 +108,11 @@ sha256sum -c kkaebi_<판>_amd64.deb.sha256   # 받은 파일 확인
 [Scoop](https://scoop.sh)으로:
 
 ```powershell
-scoop bucket add kkaebi https://github.com/dj258255/scoop-bucket
+scoop bucket add kkaebi https://github.com/bot-loop/scoop-bucket
 scoop install kkaebi/kkaebi
 ```
 
-- `kkaebi`·`btctl` 명령과 시작 메뉴 바로가기가 생깁니다. 올리기: `scoop update kkaebi`. 버킷은 Homebrew tap처럼 우리 저장소([dj258255/scoop-bucket](https://github.com/dj258255/scoop-bucket))입니다.
+- `kkaebi`·`btctl` 명령과 시작 메뉴 바로가기가 생깁니다. 올리기: `scoop update kkaebi`. 버킷은 Homebrew tap처럼 우리 저장소([bot-loop/scoop-bucket](https://github.com/bot-loop/scoop-bucket))입니다.
 - winget(`winget install dj258255.Kkaebi`)은 [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs)에 냈고 그쪽 심사를 기다립니다. 받아들여지기 전에는 위 Scoop이나 zip을 씁니다.
 - Scoop 없이: `kkaebi-<판>-windows-x86_64.zip`을 받아 풀고 `kkaebi.exe`를 실행합니다(`Get-FileHash .\kkaebi-<판>-windows-x86_64.zip -Algorithm SHA256`으로 `.sha256` 파일과 견줍니다).
 - 윈도우 실행 파일은 코드 서명이 없어 SmartScreen이 처음에 막을 수 있습니다("추가 정보" → "실행").

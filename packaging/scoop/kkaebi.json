@@ -1,7 +1,7 @@
 {
     "version": "__VERSION__",
     "description": "A terminal emulator written in Rust",
-    "homepage": "https://github.com/dj258255/kkaebi",
+    "homepage": "https://github.com/bot-loop/kkaebi",
     "license": "MIT",
     "architecture": {
         "64bit": {
@@ -21,12 +21,12 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/dj258255/kkaebi"
+        "github": "https://github.com/bot-loop/kkaebi"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/dj258255/kkaebi/releases/download/v$version/kkaebi-$version-windows-x86_64.zip",
+                "url": "https://github.com/bot-loop/kkaebi/releases/download/v$version/kkaebi-$version-windows-x86_64.zip",
                 "hash": {
                     "url": "$url.sha256"
                 }

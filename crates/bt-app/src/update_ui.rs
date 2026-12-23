@@ -407,7 +407,7 @@ mod tests {
         Release {
             version: "0.128.0".into(),
             published_at: "2026-12-05T10:11:12Z".into(),
-            html_url: "https://github.com/dj258255/kkaebi/releases/tag/v0.128.0".into(),
+            html_url: "https://github.com/bot-loop/kkaebi/releases/tag/v0.128.0".into(),
             size: Some(9_900_000),
         }
     }
