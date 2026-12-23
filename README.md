@@ -68,7 +68,7 @@ brew install --cask kkaebi      # brew install kkaebi 도 같습니다
 - `/Applications/Kkaebi.app`에 들어가고 `kkaebi`·`btctl` 명령도 연결됩니다. Launchpad·Spotlight·Alfred에서 찾을 수 있습니다.
 - 처음 두 줄(tap 추가·신뢰 등록)이 필요합니다. 공식 Homebrew 목록은 저장소 인지도 기준을 넘어야 들어갈 수 있어 아직 우리 tap에 있습니다([docs/release-macos.md](docs/release-macos.md)).
 - 올리기: `brew upgrade --cask kkaebi`(설정 `auto-update = download`면 새 판을 미리 받아 둡니다).
-- 2026-12-23에 저장소와 tap·버킷을 `dj258255`에서 `bot-loop` 조직으로 옮겼습니다. 그 전에 `dj258255/tap`이나 옛 버킷 주소로 받았으면 그대로 써도 됩니다(옛 주소는 GitHub가 넘겨 줍니다).
+- 2026-12-23에 저장소와 tap·버킷을 `dj258255`에서 `bot-loop` 조직으로 옮겼습니다. 옛 버킷 주소로 받은 Scoop은 그대로 써도 됩니다(옛 주소는 GitHub가 넘겨 줍니다). `dj258255/tap`으로 받은 Homebrew는 다음 갱신 때 tap 이름이 `bot-loop/tap`으로 바뀌는데 새 이름은 믿는 tap이 아니라서 `brew upgrade --cask kkaebi`가 거절됩니다. 한 번만 `brew trust --tap bot-loop/tap`을 하세요(#1221).
 - 0.136.0까지 있던 소스 빌드 formula(`kkaebi`)는 없앴습니다. 깔아 두었다면 `brew uninstall --formula kkaebi` 뒤 위 명령으로 깝니다.
 
 ### macOS — Homebrew 없이
